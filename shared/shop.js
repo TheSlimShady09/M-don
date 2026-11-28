@@ -87,5 +87,11 @@ export const NOT_SOLD = ['anuluar', 'pret_pagesen'];
 
 export const MAX_QTY = 20;
 
+// Colours a design can come in; `swatch` paints the little circle on the product page
+export const COLORS = {
+  zeze: { sq: 'E zezë', en: 'Black', swatch: '#141012' },
+  bardhe: { sq: 'E bardhë', en: 'White', swatch: '#ffffff' },
+};
+
 // Clothing sizes, smallest first (standard sizing)
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];

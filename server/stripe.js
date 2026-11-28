@@ -1,3 +1,4 @@
+import { COLORS } from '../shared/shop.js';
 // Card payments with Stripe Checkout (Stripe's hosted, PCI-compliant payment page).
 // Card details never touch this server. Keys come from .env (see .env.example).
 import Stripe from 'stripe';
@@ -37,7 +38,11 @@ export async function createCheckout(order, lines, lang) {
       currency: CURRENCY,
       unit_amount: toMinor(l.price),
       product_data: {
-        name: `${(lang === 'en' && l.name_en) || l.name_sq}${l.size ? ` · ${lang === 'en' ? 'Size' : 'Masa'} ${l.size}` : ''}`,
+        name: [
+          (lang === 'en' && l.name_en) || l.name_sq,
+          l.color && COLORS[l.color] && (lang === 'en' ? COLORS[l.color].en : COLORS[l.color].sq),
+          l.size && `${lang === 'en' ? 'Size' : 'Masa'} ${l.size}`,
+        ].filter(Boolean).join(' · '),
         ...(l.image && PUBLIC_URL.startsWith('https://') ? { images: [`${PUBLIC_URL}${l.image}`] } : {}),
       },
     },

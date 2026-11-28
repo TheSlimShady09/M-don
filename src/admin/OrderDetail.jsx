@@ -1,3 +1,4 @@
+import { COLORS } from '../../shared/shop.js';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PAYMENT_METHODS, PAYMENT_STATUSES } from '../../shared/shop.js';
@@ -61,10 +62,10 @@ export default function OrderDetail() {
           <h2 className="text-[17px] font-medium">Produktet</h2>
           <ul className="mt-4">
             {o.items.map((it) => (
-              <li key={`${it.product_id}|${it.size}`} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 border-t border-line py-4 first:border-0">
+              <li key={`${it.product_id}|${it.size}|${it.color}`} className="grid grid-cols-[56px_1fr_auto] items-center gap-4 border-t border-line py-4 first:border-0">
                 <Media src={it.image} ratio="3 / 4" tone="light" className="media-quiet" />
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{it.name_sq}{it.size && <span className="ml-2 rounded border border-line px-1.5 py-px text-[12px] font-medium">{it.size}</span>}</p>
+                  <p className="truncate font-medium">{it.name_sq}{it.color && <span className="ml-2 rounded border border-line px-1.5 py-px text-[12px] font-medium">{COLORS[it.color]?.sq || it.color}</span>}{it.size && <span className="ml-2 rounded border border-line px-1.5 py-px text-[12px] font-medium">{it.size}</span>}</p>
                   <p className="text-[13px] text-muted">{it.qty} × {money(it.price)}</p>
                 </div>
                 <p className="tabular-nums">{money(it.qty * it.price)}</p>

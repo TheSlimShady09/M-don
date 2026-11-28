@@ -451,7 +451,7 @@ export default function adminRoutes({ isDev, noLogin = false, ownerSetupProblem 
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
     if (!order) return res.status(404).json({ error: 'Porosia nuk u gjet.' });
     const items = db.prepare(`
-      SELECT i.product_id, i.name_sq, i.price, i.qty, i.size, p.image
+      SELECT i.product_id, i.name_sq, i.price, i.qty, i.size, i.color, p.image
       FROM order_items i LEFT JOIN products p ON p.id = i.product_id
       WHERE i.order_id = ?
     `).all(order.id);

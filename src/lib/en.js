@@ -408,6 +408,8 @@ const EN = {
   'Foto e mëparshme': 'Previous photo',
   'Foto tjetër': 'Next photo',
   'Bli menjëherë': 'Buy now',
+  'Ngjyra': 'Colour',
+  'ngjyra': 'colours',
 };
 
 export default EN;

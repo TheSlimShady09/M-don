@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial, FW26_PRODUCTS, FW26_DETAILS } from './seed-products.js';
+import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial, FW26_PRODUCTS, FW26_DETAILS, FW26_MERGED } from './seed-products.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Everything the shop writes (database + uploaded photos) lives here. Back this folder up.
@@ -305,6 +305,44 @@ if (db.prepare('PRAGMA user_version').get().user_version < 9) {
   }
 }
 
+// ---------- Colours: one product per design, black or white (schema version 10) ----------
+// The separate black and white pieces are hidden (not deleted) and replaced by one product with a colour choice.
+if (db.prepare('PRAGMA user_version').get().user_version < 10) {
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      ALTER TABLE products ADD COLUMN colors TEXT NOT NULL DEFAULT '[]';
+      ALTER TABLE order_items ADD COLUMN color TEXT NOT NULL DEFAULT '';
+    `);
+    const get = db.prepare('SELECT * FROM products WHERE id = ?');
+    const insert = db.prepare(`
+      INSERT OR IGNORE INTO products (id, name_sq, name_en, categories, seasons, region, material_sq, material_en, label, price, badge, image, image_back, desc_sq, desc_en, colors, featured, active, sort_order)
+      VALUES (:id, :name_sq, :name_en, :categories, :seasons, :region, :material_sq, :material_en, :label, :price, :badge, :image, :image_back, :desc_sq, :desc_en, :colors, :featured, :active, :sort_order)
+    `);
+    const hide = db.prepare('UPDATE products SET active = 0, featured = 0 WHERE id = ?');
+    for (const m of FW26_MERGED) {
+      const base = get.get(m.from[0]);
+      if (!base) continue;
+      const cols = ['categories', 'seasons', 'region', 'material_sq', 'material_en', 'label', 'price', 'badge', 'desc_sq', 'desc_en', 'featured', 'active', 'sort_order'];
+      insert.run({
+        ...Object.fromEntries(cols.map((c) => [c, base[c]])),
+        id: m.id,
+        name_sq: m.name_sq,
+        name_en: m.name_en,
+        image: m.colors[0].image,
+        image_back: m.colors[0].image_back,
+        colors: JSON.stringify(m.colors),
+      });
+      m.from.forEach((id) => hide.run(id));
+    }
+    db.exec('PRAGMA user_version = 10');
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 export function tx(fn) {
   db.exec('BEGIN');
   try {
@@ -331,6 +369,7 @@ export const productFromRow = (r) => ({
   badge: r.badge,
   image: r.image,
   image_back: r.image_back || null,
+  colors: JSON.parse(r.colors || '[]'),
   desc_sq: r.desc_sq || '',
   desc_en: r.desc_en || '',
   featured: Boolean(r.featured),

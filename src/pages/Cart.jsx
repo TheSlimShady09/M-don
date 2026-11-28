@@ -5,7 +5,7 @@ import { lineKey, useCart } from '../lib/cart.jsx';
 import { useProducts } from '../lib/products.js';
 import { api } from '../lib/api.js';
 import { useShopConfig } from '../lib/config.js';
-import { CHECKOUT_PAYMENTS, MAX_QTY, PAYMENT_METHODS, PROVINCES, SHIPPING_FREE_FROM, postalCode, shippingFor } from '../../shared/shop.js';
+import { CHECKOUT_PAYMENTS, COLORS, MAX_QTY, PAYMENT_METHODS, PROVINCES, SHIPPING_FREE_FROM, postalCode, shippingFor } from '../../shared/shop.js';
 import { Arrow, Chest, Kilim, Media, Wrap } from '../components/ui.jsx';
 import CardMarks from '../components/CardMarks.jsx';
 
@@ -114,7 +114,7 @@ export default function Cart() {
     try {
       const res = await api('/orders', {
         method: 'POST',
-        body: { ...form, lang, items: lines.map((l) => ({ id: l.id, size: l.size, qty: l.qty })) },
+        body: { ...form, lang, items: lines.map((l) => ({ id: l.id, size: l.size, color: l.color, qty: l.qty })) },
       });
       if (res.checkoutUrl) {
         // Off to Stripe's secure page. The cart is emptied only once the payment is confirmed.
@@ -175,14 +175,15 @@ export default function Cart() {
               <div>
                 <h2 className="caps text-stone">{t('Shporta jote')}</h2>
                 <ul className="mt-4 border-t border-rule">
-                  {lines.map(({ p, qty, size }) => {
-                    const key = lineKey({ id: p.id, size });
+                  {lines.map(({ p, qty, size, color }) => {
+                    const key = lineKey({ id: p.id, size, color });
+                    const shade = p.colors?.find((c) => c.key === color);
                     return (
                     <li key={key} className="grid grid-cols-[88px_1fr] gap-x-5 gap-y-3 border-b border-rule py-6 sm:grid-cols-[104px_1fr_auto]">
-                      <Link to={`/produkti/${p.id}`} className="block"><Media src={p.image} ratio="3 / 4" tone="light" className="media-quiet" /></Link>
+                      <Link to={`/produkti/${p.id}`} className="block"><Media src={shade?.image || p.image} ratio="3 / 4" tone="light" className="media-quiet" /></Link>
                       <div className="min-w-0">
                         <h3 className="font-serif text-[22px] leading-tight"><Link to={`/produkti/${p.id}`} className="hover:text-crimson">{pname(p)}</Link></h3>
-                        <p className="mt-1 text-sm">{size && <span className="mr-3">{t('Masa')}: <strong className="font-medium">{size}</strong></span>}{price(p.price)}</p>
+                        <p className="mt-1 text-sm">{shade && <span className="mr-3">{pick(COLORS[shade.key])}</span>}{size && <span className="mr-3">{t('Masa')}: <strong className="font-medium">{size}</strong></span>}{price(p.price)}</p>
                         <button type="button" onClick={() => remove(key)} className="mt-3 caps-xs text-stone underline-offset-4 hover:text-crimson hover:underline">
                           {t('Hiq')}
                         </button>

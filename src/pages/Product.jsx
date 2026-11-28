@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLang, useTitle } from '../lib/i18n.jsx';
 import { useCart } from '../lib/cart.jsx';
 import { useProducts } from '../lib/products.js';
-import { CATEGORIES, LABELS, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../../shared/shop.js';
+import { CATEGORIES, COLORS, LABELS, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../../shared/shop.js';
 import { Media, Wrap } from '../components/ui.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import CardMarks from '../components/CardMarks.jsx';
@@ -19,11 +19,12 @@ export default function Product() {
   const [size, setSize] = useState('');
   const [sizeError, setSizeError] = useState(false);
   const [view, setView] = useState(0);
+  const [color, setColor] = useState('');
   const p = products.find((x) => x.id === id);
   useTitle(p ? pname(p) : null);
 
   // A new product starts fresh: no size chosen, front photo first
-  useEffect(() => { setSize(''); setSizeError(false); setView(0); }, [id]);
+  useEffect(() => { setSize(''); setSizeError(false); setView(0); setColor(''); }, [id]);
 
   if (loading) return <section className="min-h-[70svh] bg-white" aria-busy="true" />;
   if (error) return <section className="bg-white py-32 text-center text-stone"><p>{t('Produktet nuk u ngarkuan. Rifresko faqen pas pak.')}</p></section>;
@@ -32,7 +33,11 @@ export default function Product() {
   const name = pname(p);
   const kind = p.label ? pick(LABELS[p.label]) : pick(CATEGORIES[p.categories[0]]);
   const desc = (lang === 'en' && p.desc_en) || p.desc_sq;
-  const photos = [[p.image, t('Para')], ...(p.image_back ? [[p.image_back, t('Mbrapa')]] : [])];
+  // Designs in more than one colour: the first is shown until the customer picks another, and the photos follow
+  const shade = p.colors?.find((c) => c.key === color) || p.colors?.[0] || null;
+  const front = shade?.image || p.image;
+  const back = shade ? shade.image_back : p.image_back;
+  const photos = [[front, t('Para')], ...(back ? [[back, t('Mbrapa')]] : [])];
   const isTee = /^tshirt-/.test(p.id);
   const related = products
     .filter((x) => x.id !== p.id && x.categories.some((c) => p.categories.includes(c)) && !x.categories.every((c) => c === 'femije'))
@@ -45,7 +50,7 @@ export default function Product() {
       document.getElementById('size-picker')?.focus();
       return;
     }
-    add(p.id, size);
+    add(p.id, size, shade?.key || '');
     if (thenCart) navigate('/shporta');
   };
 
@@ -102,6 +107,31 @@ export default function Product() {
               <h1 className="mt-3 font-serif text-[length:clamp(36px,3.6vw,54px)] font-light leading-[1.05]">{name}</h1>
               <p className="mt-4 text-xl tabular-nums">{price(p.price)}</p>
               {desc && <p className="mt-6 max-w-[52ch] leading-relaxed text-ink/80">{desc}</p>}
+
+              {p.colors?.length > 1 && (
+                <fieldset className="mt-9">
+                  <div className="flex items-baseline gap-3">
+                    <legend className="caps text-ink">{t('Ngjyra')}</legend>
+                    <span className="text-[13px] text-stone">{pick(COLORS[shade.key])}</span>
+                  </div>
+                  <div role="radiogroup" aria-label={t('Ngjyra')} className="mt-4 flex gap-3">
+                    {p.colors.map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={shade.key === c.key}
+                        aria-label={pick(COLORS[c.key])}
+                        title={pick(COLORS[c.key])}
+                        onClick={() => { setColor(c.key); setView(0); }}
+                        className="grid size-11 place-items-center rounded-full border border-transparent transition-colors hover:border-stone aria-checked:border-ink"
+                      >
+                        <span className="size-8 rounded-full border border-rule" style={{ background: COLORS[c.key].swatch }} />
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               <fieldset className="mt-9">
                 <div className="flex items-baseline justify-between">

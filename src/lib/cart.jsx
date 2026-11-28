@@ -7,13 +7,13 @@ import { useToast } from './toast.jsx';
 // A line is one product in one size; `key` tells lines apart.
 const KEY = 'mdon:shporta';
 const CartContext = createContext(null);
-export const lineKey = (i) => `${i.id}|${i.size || ''}`;
+export const lineKey = (i) => `${i.id}|${i.size || ''}|${i.color || ''}`;
 
 function load() {
   try {
     const items = JSON.parse(localStorage.getItem(KEY) || '[]');
     return Array.isArray(items)
-      ? items.filter((i) => typeof i.id === 'string' && i.qty > 0).map((i) => ({ id: i.id, size: typeof i.size === 'string' ? i.size : '', qty: i.qty }))
+      ? items.filter((i) => typeof i.id === 'string' && i.qty > 0).map((i) => ({ id: i.id, size: typeof i.size === 'string' ? i.size : '', color: typeof i.color === 'string' ? i.color : '', qty: i.qty }))
       : [];
   } catch {
     return [];
@@ -30,13 +30,13 @@ export function CartProvider({ children }) {
     try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* storage blocked */ }
   }, [items]);
 
-  const add = useCallback((id, size = '') => {
-    const key = lineKey({ id, size });
+  const add = useCallback((id, size = '', color = '') => {
+    const key = lineKey({ id, size, color });
     setItems((list) => {
       const found = list.find((i) => lineKey(i) === key);
       return found
         ? list.map((i) => (lineKey(i) === key ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1) } : i))
-        : [...list, { id, size, qty: 1 }];
+        : [...list, { id, size, color, qty: 1 }];
     });
     setBump((n) => n + 1);
     notify(t('U shtua në shportë'));

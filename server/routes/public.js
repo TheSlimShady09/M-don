@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db, tx, productFromRow } from '../db.js';
 import { validEmail } from '../auth.js';
-import { shippingFor, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY, SIZES } from '../../shared/shop.js';
+import { shippingFor, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY, SIZES, COLORS } from '../../shared/shop.js';
 import { stripe, stripeEnabled, createCheckout, markPaid } from '../stripe.js';
 import { brevoEnabled, pushSubscriber } from '../newsletter.js';
 import { recordVisit } from '../visits.js';
@@ -59,18 +59,28 @@ router.post('/orders', async (req, res) => {
 
   // Merge lines and look prices up on the server; the browser never sets a price
   if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 50) return res.status(400).json({ error: 'empty' });
-  const qty = new Map();   // one line per product and size
+  const qty = new Map();   // one line per product, size and colour
   for (const it of b.items) {
     const n = Number(it && it.qty);
     const size = it?.size ?? '';
-    if (typeof it?.id !== 'string' || !Number.isInteger(n) || n < 1 || (size !== '' && !SIZES.includes(size))) return res.status(400).json({ error: 'invalid' });
-    const key = `${it.id}|${size}`;
+    const color = it?.color ?? '';
+    if (typeof it?.id !== 'string' || !Number.isInteger(n) || n < 1 || (size !== '' && !SIZES.includes(size)) || (color !== '' && !(color in COLORS))) {
+      return res.status(400).json({ error: 'invalid' });
+    }
+    const key = `${it.id}|${size}|${color}`;
     qty.set(key, Math.min(MAX_QTY, (qty.get(key) || 0) + n));
   }
-  const find = db.prepare('SELECT id, name_sq, name_en, price, image FROM products WHERE id = ? AND active = 1');
+  const find = db.prepare('SELECT id, name_sq, name_en, price, image, colors FROM products WHERE id = ? AND active = 1');
   const lines = [...qty].map(([key, n]) => {
-    const [id, size] = key.split('|');
-    return { product: find.get(id), size, qty: n };
+    const [id, size, color] = key.split('|');
+    const row = find.get(id);
+    if (!row) return { product: null };
+    // a design that comes in colours needs one of its own; the photo follows the colour
+    const colors = JSON.parse(row.colors || '[]');
+    const pick = colors.find((c) => c.key === color);
+    if (colors.length && !pick) return { product: null };
+    const { colors: _ignored, ...product } = row;
+    return { product: { ...product, image: pick?.image || product.image }, size, color: pick ? color : '', qty: n };
   });
   const missing = lines.filter((l) => !l.product);
   if (missing.length) return res.status(409).json({ error: 'unavailable' });
@@ -89,8 +99,8 @@ router.post('/orders', async (req, res) => {
     const orderId = Number(lastInsertRowid);
     const orderCode = `MD-${1000 + orderId}`;
     db.prepare('UPDATE orders SET code = ? WHERE id = ?').run(orderCode, orderId);
-    const addItem = db.prepare('INSERT INTO order_items (order_id, product_id, name_sq, price, qty, size) VALUES (?, ?, ?, ?, ?, ?)');
-    lines.forEach((l) => addItem.run(orderId, l.product.id, l.product.name_sq, l.product.price, l.qty, l.size));
+    const addItem = db.prepare('INSERT INTO order_items (order_id, product_id, name_sq, price, qty, size, color) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    lines.forEach((l) => addItem.run(orderId, l.product.id, l.product.name_sq, l.product.price, l.qty, l.size, l.color));
     return { id: orderId, code: orderCode };
   });
 
@@ -99,7 +109,7 @@ router.post('/orders', async (req, res) => {
   try {
     const session = await createCheckout(
       { id, code, email: customer.email, shipping },
-      lines.map((l) => ({ ...l.product, size: l.size, qty: l.qty })),
+      lines.map((l) => ({ ...l.product, size: l.size, color: l.color, qty: l.qty })),
       customer.lang,
     );
     db.prepare('UPDATE orders SET stripe_session_id = ? WHERE id = ?').run(session.id, id);

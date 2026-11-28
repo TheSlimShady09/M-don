@@ -177,3 +177,11 @@ const DESC_OF = {
 export const FW26_DETAILS = Object.entries(DESC_OF).map(([id, key]) => ({
   id, desc_sq: D[key][0], desc_en: D[key][1], image_back: `/img/koleksioni/${id}-mbrapa.jpg`,
 }));
+
+// One product per design, with a colour choice (schema version 10 replaces the separate black and white pieces)
+const colour = (base, key) => ({ key, image: `/img/koleksioni/${base}-${key}.jpg`, image_back: `/img/koleksioni/${base}-${key}-mbrapa.jpg` });
+export const FW26_MERGED = [
+  { id: 'hoodie-te-dua', from: ['hoodie-te-dua-zeze', 'hoodie-te-dua-bardhe'], name_sq: 'Hoodie Te Dua', name_en: 'Te Dua Hoodie', colors: [colour('hoodie-te-dua', 'zeze'), colour('hoodie-te-dua', 'bardhe')] },
+  { id: 'hoodie-she-likes-me', from: ['hoodie-she-likes-me-zeze', 'hoodie-she-likes-me-bardhe'], name_sq: 'Hoodie She Likes Me', name_en: 'She Likes Me Hoodie', colors: [colour('hoodie-she-likes-me', 'zeze'), colour('hoodie-she-likes-me', 'bardhe')] },
+  { id: 'tshirt-tkam-zemer', from: ['tshirt-tkam-zemer-zeze', 'tshirt-tkam-zemer-bardhe'], name_sq: 'T-shirt T’kam Zemër', name_en: 'T’kam Zemër T-shirt', colors: [colour('tshirt-tkam-zemer', 'zeze'), colour('tshirt-tkam-zemer', 'bardhe')] },
+];
