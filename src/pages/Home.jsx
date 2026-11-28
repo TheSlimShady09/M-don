@@ -172,13 +172,10 @@ function Lookbook() {
     <section id="lookbook" aria-labelledby="look-title" className="scroll-mt-20 pb-[clamp(88px,11vw,168px)] pt-[clamp(72px,8vw,120px)]">
       <Wrap className="grid items-start gap-[clamp(20px,3vw,48px)] md:grid-cols-2 lg:grid-cols-[5fr_4fr_3fr]">
         <div className="flex flex-col md:col-span-2 lg:col-span-1">
-          <p className="eyebrow">{t('Lookbook · Dimër 2026')}</p>
-          <h2 id="look-title" className="mt-6 font-serif text-[length:clamp(60px,7.2vw,116px)] font-light leading-[.92] text-white">
+          <p className="eyebrow">Lookbook</p>
+          <h2 id="look-title" className="mb-10 mt-6 font-serif text-[length:clamp(60px,7.2vw,116px)] font-light leading-[.92] text-white lg:mb-[clamp(48px,6vw,88px)]">
             {t('Malet')}<br /><em className="text-flame">{t('na veshin.')}</em>
           </h2>
-          <p className="mb-10 mt-7 max-w-[36ch] text-white/62 lg:mb-[clamp(48px,6vw,88px)]">
-            {t('Thethi, Gjirokastra dhe qëndisja e Malësisë: vendet dhe duart që frymëzuan koleksionin e dimrit.')}
-          </p>
           <Reveal as="figure" className="md:hidden lg:block">
             <ThethArt label={t('Ilustrim i luginës së Thethit, me kishën, kullën dhe Bjeshkët e Nemuna')} className="block aspect-[4/3] w-full" />
             <figcaption className={caption}>{t('Thethi, Bjeshkët e Nemuna')}</figcaption>
