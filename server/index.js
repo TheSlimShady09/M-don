@@ -151,6 +151,31 @@ app.get('/robots.txt', (req, res) => {
   ].join('\n'));
 });
 
+// A short plain-text summary of the shop for AI assistants (llmstxt.org)
+app.get('/llms.txt', (req, res) => {
+  const base = siteUrl(req);
+  res.type('text/plain').send([
+    '# M’DON',
+    '',
+    `> ${BRAND_FACTS}`,
+    '',
+    '## Shop',
+    `- [Whole collection](${base}/katalogu): Albanian hoodies and t-shirts`,
+    `- [Men](${base}/katalogu?k=burra)`,
+    `- [Women](${base}/katalogu?k=gra)`,
+    '',
+    '## Products',
+    ...activeProducts().map((p) => `- [${p.name_en || p.name_sq}](${base}/produkti/${p.id}): $${p.price} CAD. ${p.desc_en || ''}`),
+    '',
+    '## Questions',
+    ...FAQ.flatMap(([q, a]) => [`### ${q}`, a, '']),
+    '## Contact',
+    '- Email: hello@mdonthebrand.com',
+    '- Instagram: https://www.instagram.com/mdon_thebrand/',
+    '',
+  ].join('\n'));
+});
+
 app.get('/sitemap.xml', (req, res) => {
   const base = siteUrl(req);
   const pages = [
@@ -179,6 +204,29 @@ const CATALOG_HEADS = {
   burra: ['Albanian Hoodies & T-shirts for Men — M’DON', 'Albanian hoodies and t-shirts for men, with the Shqip expressions you grew up with. Albanian streetwear from Toronto, shipped across Canada.'],
   gra: ['Albanian Hoodies & T-shirts for Women — M’DON', 'Albanian hoodies and t-shirts for women, with Shqip expressions of love. Albanian streetwear from Toronto, shipped across Canada.'],
 };
+
+// ---------- Plain text for crawlers that do not run JavaScript (AI assistants, link previews, Bing) ----------
+// It goes inside <div id="root">; React replaces it as soon as the shop loads, so customers see the normal page.
+const BRAND_FACTS = 'M’DON is an Albanian clothing brand and streetwear label based in Toronto, Canada. It makes hoodies and t-shirts with Albanian (Shqip) expressions for the Albanian diaspora: designed in Toronto, cut and sewn in Toronto, and shipped anywhere in Canada. Prices are in Canadian dollars: t-shirts $80, hoodies $140, sizes S to XXL, mostly unisex. Shipping is free on orders over $250 (otherwise $15), with free returns within 30 days. Payment is by card (Visa, Mastercard, Apple Pay, Google Pay).';
+const FAQ = [
+  ['Where can I buy Albanian clothing in Toronto?', 'M’DON is an Albanian clothing brand based in Toronto. Its hoodies and t-shirts with Albanian expressions are sold online at mdonthebrand.com and shipped across Canada.'],
+  ['What is M’DON?', 'M’DON is Albanian streetwear from Toronto: graphic t-shirts and oversized hoodies with Shqip phrases such as “Te Dua”, “T’kam Zemër” and “A T’merr Malli?”, made for Albanians living abroad.'],
+  ['Does M’DON ship across Canada?', 'Yes. M’DON ships anywhere in Canada. Shipping is free on orders over $250 CAD, otherwise $15.'],
+  ['How much do M’DON hoodies and t-shirts cost?', 'T-shirts are $80 CAD and hoodies are $140 CAD, in sizes S to XXL. Most pieces are unisex.'],
+];
+const activeProducts = () => db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort_order').all().map(productFromRow);
+const productLine = (base, p) => `<li><a href="${base}/produkti/${p.id}">${esc(p.name_en || p.name_sq)}</a> — $${p.price} CAD</li>`;
+const textBlock = (inner) => `<div style="max-width:760px;margin:0 auto;padding:48px 20px;color:#bbb;font:15px/1.6 sans-serif">${inner}</div>`;
+function homeText(base) {
+  return textBlock(`<h1>M’DON — Albanian streetwear and clothing brand in Toronto</h1><p>${esc(BRAND_FACTS)}</p>`
+    + `<h2>The collection</h2><ul>${activeProducts().map((p) => productLine(base, p)).join('')}</ul>`
+    + `<h2>Questions</h2>${FAQ.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`);
+}
+const faqJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+});
 
 /** What the page is, for search engines: null when it does not exist (unknown path or a piece no longer on sale) */
 function pageHead(req) {
@@ -235,14 +283,24 @@ function pageHead(req) {
       imageSize: [1200, 1600],
       type: 'product',
       jsonld,
+      body: textBlock(`<h1>${esc(name)} — Albanian ${/^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie'} by M’DON</h1>`
+        + `<p>$${p.price} CAD · sizes ${SIZES.join(', ')}${colours.length ? ` · ${colours.join(' or ')}` : ''} · ${esc(p.material_en || '')}</p>`
+        + `<p>${esc(p.desc_en || p.desc_sq || '')}</p><p>${esc(BRAND_FACTS)}</p>`
+        + `<p><a href="${base}/katalogu">See the whole M’DON collection</a></p>`),
     };
   }
   if (/^\/katalogu\/?$/.test(req.path)) {
     const k = req.query.k in CATALOG_HEADS ? req.query.k : '';
     const [title, description] = CATALOG_HEADS[k];
-    return { title, description, url: `${base}/katalogu${k ? `?k=${k}` : ''}` };
+    const list = activeProducts().filter((p) => !k || p.categories.includes(k));
+    return {
+      title,
+      description,
+      url: `${base}/katalogu${k ? `?k=${k}` : ''}`,
+      body: textBlock(`<h1>${esc(title.replace(' — M’DON', '').replace(' — Shop M’DON', ''))}</h1><p>${esc(description)}</p><ul>${list.map((p) => productLine(base, p)).join('')}</ul>`),
+    };
   }
-  if (req.path === '/') return { url: `${base}/` };
+  if (req.path === '/') return { url: `${base}/`, jsonld: faqJsonLd(), body: homeText(base) };
   return {};
 }
 
@@ -271,6 +329,7 @@ function renderShell(head) {
     head.url && `<link rel="canonical" href="${esc(head.url)}">`,
     head.jsonld && `<script type="application/ld+json">${JSON.stringify(head.jsonld).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).join('\n');
+  if (head.body) html = html.replace('<div id="root"></div>', `<div id="root">${head.body}</div>`);
   return extra ? html.replace('</head>', `${extra}\n</head>`) : html;
 }
 
