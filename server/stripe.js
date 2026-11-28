@@ -37,7 +37,7 @@ export async function createCheckout(order, lines, lang) {
       currency: CURRENCY,
       unit_amount: toMinor(l.price),
       product_data: {
-        name: (lang === 'en' && l.name_en) || l.name_sq,
+        name: `${(lang === 'en' && l.name_en) || l.name_sq}${l.size ? ` · ${lang === 'en' ? 'Size' : 'Masa'} ${l.size}` : ''}`,
         ...(l.image && PUBLIC_URL.startsWith('https://') ? { images: [`${PUBLIC_URL}${l.image}`] } : {}),
       },
     },

@@ -111,3 +111,69 @@ export const FW26_PRODUCTS = [
   { id: 'tshirt-a-ha-shqip', name_sq: 'T-shirt A Ha Shqip?', name_en: 'A Ha Shqip? T-shirt', ...TEE, ...BOTH },
   { id: 'tshirt-varja', name_sq: 'T-shirt Varja', name_en: 'Varja T-shirt', ...TEE, ...BOTH },
 ].map((p) => ({ image: `/img/koleksioni/${p.id}.jpg`, ...p }));
+
+// What each FW26 piece says, front and back (schema version 9 writes these and the back photo)
+const D = {
+  'te-dua': [
+    'Dy fjalë që i ndiejmë më shpesh se sa i themi. TE DUA i shtypur i madh në gjoks, i turbullt si një kujtim, dhe një M’DON? i vogël poshtë në shpinë.',
+    'Two words we feel more often than we say. TE DUA printed large across the chest, blurred like a memory, with a small M’DON? low on the back.',
+  ],
+  'tkam-zemer': [
+    'Një targë shqiptare që thotë T’KAM ZEMËR: mënyra jonë për t’i thënë dikujt “shpirt”. Foto e madhe në shpinë, M’DON? i vogël në gjoks.',
+    'An Albanian licence plate reading T’KAM ZEMËR, our way of calling someone “my heart”. A large photo print on the back, a small M’DON? on the chest.',
+  ],
+  'she-likes-me': [
+    '“She Likes Me More Cuz I’m Albanian”, me shkrim të kuq kaligrafik mbi një shqiponjë në fluturim, në shpinë. Përpara vetëm M’DON? i vogël dhe etiketa në mëngë.',
+    '“She Likes Me More Cuz I’m Albanian” in red calligraphy over an eagle in flight on the back. On the front, just a small M’DON? and the sleeve tab.',
+  ],
+  'a-ke-ti-zemer': [
+    '“A ke ti zemër? T’më duash gjithë jetën.” Shkrim i kuq në gjoks dhe një zemër e qepur, për ata që e thonë hapur. Shpina e pastër.',
+    '“A ke ti zemër? T’më duash gjithë jetën.” Red lettering across the chest and a stitched heart, for those who say it out loud. Clean back.',
+  ],
+  'a-ke-ti-zemer-script': [
+    '“A ke ti zemër?” me shkrim dore të kuq që kalon nga njëri sup te tjetri, në shpinë. Përpara vetëm një M’DON? i kuq, i vogël.',
+    '“A ke ti zemër?” in red handwriting sweeping from shoulder to shoulder across the back. On the front, only a small red M’DON?.',
+  ],
+  varja: [
+    'VARJA me shkronja si shirit ngjitës dhe poshtë “Rënci ka ideja.”: humor shqiptar pa filtër, përpara. Në shpinë, një M’DON? i vogël poshtë.',
+    'VARJA in letters made of tape, with “Rënci ka ideja.” underneath: Albanian humour, unfiltered, on the front. A small M’DON? low on the back.',
+  ],
+  luksin: [
+    '“Luksin e kom ves”: luksin e kam veshur. Një kartëmonedhë e vjetër shqiptare në gjoks dhe teksti i madh me piksela në shpinë.',
+    '“Luksin e kom ves”: I’m wearing the luxury. An old Albanian banknote on the chest and the words in large pixel type on the back.',
+  ],
+  rrush: [
+    '“Mos ta nin rrush” me shkrim krem në gjoks. Në shpinë, një foto e kuqe në stil gazete me M’DON? poshtë.',
+    '“Mos ta nin rrush” in cream lettering on the chest. On the back, a red halftone photo with M’DON? underneath.',
+  ],
+  malli: [
+    '“A t’merr malli?” në gjoks, për çdo shqiptar larg shtëpisë. Në shpinë, një kornizë dantelle e bardhë me “N’kujtime mun me m’gjet.”',
+    '“A t’merr malli?” (do you miss it?) on the chest, for every Albanian far from home. On the back, a white lace frame around “N’kujtime mun me m’gjet.”',
+  ],
+  feeling: [
+    '“Got a feeling qe s’m ha k**i”: anglisht dhe shqip në një fjali, siç flasim në diasporë. Tekst i madh i bardhë në shpinë, M’DON? i vogël në gjoks.',
+    '“Got a feeling qe s’m ha k**i”: English and Albanian in one sentence, the way the diaspora talks. Large white type on the back, a small M’DON? on the chest.',
+  ],
+  shnetin: [
+    '“T’kena shnetin” me shkrim dore të hollë në gjoks: një urim i dashur shqiptar, i thënë me zë të ulët. Shpina e pastër.',
+    '“T’kena shnetin” in fine handwriting across the chest: a warm Albanian blessing, said softly. Clean back.',
+  ],
+  shqip: [
+    '“A ha shqip?” i turbullt, në gjoks: pyetja që çdo shqiptar jashtë vendit e ka dëgjuar të paktën një herë. Shpina e pastër.',
+    '“A ha shqip?” blurred across the chest: the question every Albanian abroad has heard at least once. Clean back.',
+  ],
+};
+const DESC_OF = {
+  'hoodie-te-dua-zeze': 'te-dua', 'hoodie-te-dua-bardhe': 'te-dua', 'tshirt-te-dua': 'te-dua',
+  'tshirt-tkam-zemer-zeze': 'tkam-zemer', 'tshirt-tkam-zemer-bardhe': 'tkam-zemer',
+  'hoodie-she-likes-me-zeze': 'she-likes-me', 'hoodie-she-likes-me-bardhe': 'she-likes-me',
+  'tshirt-a-ke-ti-zemer': 'a-ke-ti-zemer', 'tshirt-a-ke-ti-zemer-script': 'a-ke-ti-zemer-script',
+  'hoodie-varja': 'varja', 'tshirt-varja': 'varja',
+  'hoodie-luksin-e-kom-ves': 'luksin', 'tshirt-luksin-e-kom-ves': 'luksin',
+  'hoodie-mos-ta-nin-rrush': 'rrush', 'tshirt-a-tmerr-malli': 'malli',
+  'hoodie-got-a-feeling': 'feeling', 'tshirt-got-a-feeling': 'feeling',
+  'tshirt-tkena-shnetin': 'shnetin', 'tshirt-a-ha-shqip': 'shqip',
+};
+export const FW26_DETAILS = Object.entries(DESC_OF).map(([id, key]) => ({
+  id, desc_sq: D[key][0], desc_en: D[key][1], image_back: `/img/koleksioni/${id}-mbrapa.jpg`,
+}));

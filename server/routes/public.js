@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db, tx, productFromRow } from '../db.js';
 import { validEmail } from '../auth.js';
-import { shippingFor, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY } from '../../shared/shop.js';
+import { shippingFor, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY, SIZES } from '../../shared/shop.js';
 import { stripe, stripeEnabled, createCheckout, markPaid } from '../stripe.js';
 import { brevoEnabled, pushSubscriber } from '../newsletter.js';
 import { recordVisit } from '../visits.js';
@@ -59,14 +59,19 @@ router.post('/orders', async (req, res) => {
 
   // Merge lines and look prices up on the server; the browser never sets a price
   if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 50) return res.status(400).json({ error: 'empty' });
-  const qty = new Map();
+  const qty = new Map();   // one line per product and size
   for (const it of b.items) {
     const n = Number(it && it.qty);
-    if (typeof it?.id !== 'string' || !Number.isInteger(n) || n < 1) return res.status(400).json({ error: 'invalid' });
-    qty.set(it.id, Math.min(MAX_QTY, (qty.get(it.id) || 0) + n));
+    const size = it?.size ?? '';
+    if (typeof it?.id !== 'string' || !Number.isInteger(n) || n < 1 || (size !== '' && !SIZES.includes(size))) return res.status(400).json({ error: 'invalid' });
+    const key = `${it.id}|${size}`;
+    qty.set(key, Math.min(MAX_QTY, (qty.get(key) || 0) + n));
   }
   const find = db.prepare('SELECT id, name_sq, name_en, price, image FROM products WHERE id = ? AND active = 1');
-  const lines = [...qty].map(([id, n]) => ({ product: find.get(id), qty: n }));
+  const lines = [...qty].map(([key, n]) => {
+    const [id, size] = key.split('|');
+    return { product: find.get(id), size, qty: n };
+  });
   const missing = lines.filter((l) => !l.product);
   if (missing.length) return res.status(409).json({ error: 'unavailable' });
 
@@ -84,8 +89,8 @@ router.post('/orders', async (req, res) => {
     const orderId = Number(lastInsertRowid);
     const orderCode = `MD-${1000 + orderId}`;
     db.prepare('UPDATE orders SET code = ? WHERE id = ?').run(orderCode, orderId);
-    const addItem = db.prepare('INSERT INTO order_items (order_id, product_id, name_sq, price, qty) VALUES (?, ?, ?, ?, ?)');
-    lines.forEach((l) => addItem.run(orderId, l.product.id, l.product.name_sq, l.product.price, l.qty));
+    const addItem = db.prepare('INSERT INTO order_items (order_id, product_id, name_sq, price, qty, size) VALUES (?, ?, ?, ?, ?, ?)');
+    lines.forEach((l) => addItem.run(orderId, l.product.id, l.product.name_sq, l.product.price, l.qty, l.size));
     return { id: orderId, code: orderCode };
   });
 
@@ -94,7 +99,7 @@ router.post('/orders', async (req, res) => {
   try {
     const session = await createCheckout(
       { id, code, email: customer.email, shipping },
-      lines.map((l) => ({ ...l.product, qty: l.qty })),
+      lines.map((l) => ({ ...l.product, size: l.size, qty: l.qty })),
       customer.lang,
     );
     db.prepare('UPDATE orders SET stripe_session_id = ? WHERE id = ?').run(session.id, id);

@@ -64,7 +64,7 @@ function SearchDialog({ initial, onClose }) {
   const type = (text) => { setQuery(text); setActive(-1); };
 
   const goTo = (p) => {
-    navigate(`/katalogu?q=${encodeURIComponent(term)}`, p ? { state: { found: p.id } } : undefined);
+    navigate(p ? `/produkti/${p.id}` : `/katalogu?q=${encodeURIComponent(term)}`);   // a piece opens its page; Enter on the words lists every match
     close();
   };
 

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n.jsx';
 import { useShopConfig } from '../lib/config.js';
-import { PAYMENT_METHODS, SEASONS, SHIPPING_FREE_FROM, seasonOf } from '../../shared/shop.js';
+import { PAYMENT_METHODS, SHIPPING_FREE_FROM } from '../../shared/shop.js';
 import { Arrow, Kilim, Wrap } from './ui.jsx';
 import { LangSwitch, ModeSwitch } from './Header.jsx';
 import { QendisjeBand } from './LookArt.jsx';
@@ -22,7 +22,6 @@ const Ornament = () => (
 export default function Footer() {
   const { t, pick, price } = useLang();
   const { stripe } = useShopConfig();
-  const now = seasonOf();
   const year = new Date().getFullYear();
   const payments = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== 'karte' || stripe);
   const toTop = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -37,7 +36,7 @@ export default function Footer() {
     <footer className="bg-ink">
       <Kilim dark />
 
-      {/* Shipping, payment, workshop and the season on sale now */}
+      {/* Shipping, payment, workshop and the collection on sale now */}
       <Wrap className="pt-[clamp(48px,6vw,80px)]">
         <ul className="grid gap-px overflow-hidden border border-white/14 bg-white/14 sm:grid-cols-2 xl:grid-cols-4">
           {info.map(([label, big, small]) => (
@@ -48,9 +47,9 @@ export default function Footer() {
             </li>
           ))}
           <li className="bg-ink">
-            <Link to={`/katalogu?stina=${now}`} className="group flex h-full flex-col p-[clamp(20px,2vw,28px)] transition-colors hover:bg-crimson">
-              <span className="caps-xs tracking-[.28em] text-white/62 group-hover:text-white">{t('Sezoni i tanishëm')}</span>
-              <span className="mt-2.5 font-serif text-[26px] font-light leading-tight text-white">{pick(SEASONS[now])} {year}</span>
+            <Link to="/katalogu" className="group flex h-full flex-col p-[clamp(20px,2vw,28px)] transition-colors hover:bg-crimson">
+              <span className="caps-xs tracking-[.28em] text-white/62 group-hover:text-white">{t('Tani në dyqan')}</span>
+              <span className="mt-2.5 font-serif text-[26px] font-light leading-tight text-white">{t('Koleksioni i ri')}</span>
               <span className="link-arrow mt-auto self-start pt-3 text-xs text-white">{t('Shiko koleksionin')} <Arrow /></span>
             </Link>
           </li>

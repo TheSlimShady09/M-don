@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import ShopLayout from './components/ShopLayout.jsx';
 import Home from './pages/Home.jsx';
 import Catalog from './pages/Catalog.jsx';
+import Product from './pages/Product.jsx';
 import Cart from './pages/Cart.jsx';
 import OrderDone from './pages/OrderDone.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -16,6 +17,7 @@ export default function App() {
       <Route element={<ShopLayout />}>
         <Route index element={<Home />} />
         <Route path="katalogu" element={<Catalog />} />
+        <Route path="produkti/:id" element={<Product />} />
         <Route path="shporta" element={<Cart />} />
         <Route path="porosia/:code" element={<OrderDone />} />
         <Route path="*" element={<NotFound />} />

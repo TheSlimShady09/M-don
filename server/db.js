@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial, FW26_PRODUCTS } from './seed-products.js';
+import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial, FW26_PRODUCTS, FW26_DETAILS } from './seed-products.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Everything the shop writes (database + uploaded photos) lives here. Back this folder up.
@@ -285,6 +285,26 @@ if (db.prepare('PRAGMA user_version').get().user_version < 8) {
   }
 }
 
+// ---------- Product page: back photo, description; size on each order line (schema version 9) ----------
+if (db.prepare('PRAGMA user_version').get().user_version < 9) {
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      ALTER TABLE products ADD COLUMN image_back TEXT;
+      ALTER TABLE products ADD COLUMN desc_sq TEXT NOT NULL DEFAULT '';
+      ALTER TABLE products ADD COLUMN desc_en TEXT NOT NULL DEFAULT '';
+      ALTER TABLE order_items ADD COLUMN size TEXT NOT NULL DEFAULT '';
+    `);
+    const set = db.prepare('UPDATE products SET image_back = :image_back, desc_sq = :desc_sq, desc_en = :desc_en WHERE id = :id');
+    FW26_DETAILS.forEach((d) => set.run(d));
+    db.exec('PRAGMA user_version = 9');
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 export function tx(fn) {
   db.exec('BEGIN');
   try {
@@ -310,6 +330,9 @@ export const productFromRow = (r) => ({
   price: r.price,
   badge: r.badge,
   image: r.image,
+  image_back: r.image_back || null,
+  desc_sq: r.desc_sq || '',
+  desc_en: r.desc_en || '',
   featured: Boolean(r.featured),
   active: Boolean(r.active),
   sort_order: r.sort_order,

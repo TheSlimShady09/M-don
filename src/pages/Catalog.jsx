@@ -127,6 +127,8 @@ export default function Catalog() {
       <section aria-label={t('Produktet')} className="bg-white pb-[clamp(88px,11vw,168px)] pt-[clamp(40px,4vw,56px)] text-ink">
         <Wrap>
           <div className="mb-[clamp(32px,4vw,48px)] flex flex-col gap-5 border-b border-rule pb-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            {/* One collection for now: just its name. The season buttons come back when there is more than one. */}
+            {present.length < 2 ? <p className="caps-xs tracking-[.28em] text-ink">{t('Koleksioni i ri')}</p> : (
             <div role="group" aria-label={t('Filtro sipas stinës')} className="-mx-[clamp(16px,4vw,56px)] flex gap-2 overflow-x-auto px-[clamp(16px,4vw,56px)] [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
               {[['', t('Të gjitha stinët')], ...present.map((r) => [r, pick(SEASONS[r])])].map(([r, name]) => (
                 <button
@@ -140,6 +142,7 @@ export default function Catalog() {
                 </button>
               ))}
             </div>
+            )}
             <div className="flex flex-none items-center justify-between gap-7">
               <p aria-live="polite" className="whitespace-nowrap text-[13px] text-stone">{loading ? '' : count}</p>
               <label className="flex items-center gap-3 caps-xs text-stone">

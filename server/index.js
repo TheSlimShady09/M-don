@@ -157,7 +157,8 @@ app.get('/sitemap.xml', (req, res) => {
     ['/katalogu', '0.9'],
     // Only what the shop shows now: no Fëmijë until the kids drop, and only the winter collection
     ...Object.keys(CATEGORIES).filter((k) => k !== 'femije').map((k) => [`/katalogu?k=${k}`, '0.8']),
-    ['/katalogu?stina=dimer', '0.8'],
+    // every piece on sale has its own page
+    ...db.prepare('SELECT id FROM products WHERE active = 1 ORDER BY sort_order').all().map((r) => [`/produkti/${r.id}`, '0.7']),
   ];
   const urls = pages.map(([p, priority]) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq><priority>${priority}</priority></url>`);
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
@@ -166,7 +167,7 @@ app.get('/sitemap.xml', (req, res) => {
 // Production: serve the built React app
 const dist = path.join(ROOT, 'dist');
 // Addresses the shop really has; anything else gets the "not found" page with a real 404, so Google drops it
-const KNOWN = /^\/(katalogu|shporta)?\/?$|^\/porosia\/[^/]+\/?$|^\/admin(\/.*)?$/;
+const KNOWN = /^\/(katalogu|shporta)?\/?$|^\/produkti\/[a-z0-9-]+\/?$|^\/porosia\/[^/]+\/?$|^\/admin(\/.*)?$/;
 if (!isDev && fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false, maxAge: '1h' }));
   app.use((req, res, next) => {

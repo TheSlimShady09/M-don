@@ -28,7 +28,7 @@ function Hero() {
         </h1>
         {/* "Bli tani" bottom right, "Zbulo koleksionin" bottom left; stacked on phones */}
         <Link to="/katalogu" className="btn btn-red mt-2 h-[60px] rounded-full self-end px-11 text-xs max-md:w-full md:col-start-3 md:row-start-2 md:mt-0 md:justify-self-end">{t('Bli tani')}</Link>
-        <Link to="/katalogu?stina=dimer" className="link-arrow mt-5 self-end justify-self-start py-1 text-xs text-white md:col-start-1 md:row-start-2 md:mt-0 md:mb-[22px]">{t('Zbulo koleksionin')} <Arrow /></Link>
+        <Link to="/katalogu" className="link-arrow mt-5 self-end justify-self-start py-1 text-xs text-white md:col-start-1 md:row-start-2 md:mt-0 md:mb-[22px]">{t('Zbulo koleksionin')} <Arrow /></Link>
       </Wrap>
     </section>
   );
@@ -61,7 +61,7 @@ function PreOrder() {
           <p className="mt-6 max-w-[48ch] text-white/62">
             {left ? `${t('M’DON hapet më')} ${date}. ${t('Bëj para-porosinë tani dhe merre ndër të parët.')}` : t('Faleminderit që na pritët. Dyqani është i hapur.')}
           </p>
-          <Link to="/katalogu?stina=dimer" className="btn btn-red mt-10 mb-2 h-[60px] rounded-full px-12 text-xs max-sm:w-full">{t(left ? 'Bëj para-porosi' : 'Bli tani')}</Link>
+          <Link to="/katalogu" className="btn btn-red mt-10 mb-2 h-[60px] rounded-full px-12 text-xs max-sm:w-full">{t(left ? 'Bëj para-porosi' : 'Bli tani')}</Link>
         </div>
         {left > 0 && (
           <div>
@@ -158,7 +158,7 @@ function Season() {
           <p className="mb-11 max-w-[56ch] leading-relaxed text-white/90">
             {t('M’DON Vjeshtë/Dimër ’26 rimendon gjuhën e jetës së përditshme shqiptare përmes streetwear-it bashkëkohor. Si markë e pavarur shqiptare veshjesh, M’DON bashkon trashëgiminë shqiptare, modën moderne dhe identitetin kulturor përmes bluzave me grafika, hudive oversized, imazheve nostalgjike dhe tipografisë ekspresive. Nga shprehjet e njohura shqiptare të dashurisë te humori pa kompleks, koleksioni ynë i parë feston lidhjen mes diasporës shqiptare dhe atdheut të saj. I krijuar për një brez që i mban rrënjët përtej kufijve, M’DON sjell një këndvështrim bashkëkohor mbi modën shqiptare dhe kulturën streetwear: lozonjar, sentimental dhe padyshim yni.')}
           </p>
-          <Link to="/katalogu?stina=dimer" className="btn btn-black">{t('Eksploro koleksionin')}</Link>
+          <Link to="/katalogu" className="btn btn-black">{t('Eksploro koleksionin')}</Link>
         </Reveal>
       </Wrap>
     </section>

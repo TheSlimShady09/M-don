@@ -3,14 +3,18 @@ import { MAX_QTY } from '../../shared/shop.js';
 import { useLang } from './i18n.jsx';
 import { useToast } from './toast.jsx';
 
-// The bag only stores product ids and quantities; prices always come from the server.
+// The bag only stores product ids, sizes and quantities; prices always come from the server.
+// A line is one product in one size; `key` tells lines apart.
 const KEY = 'mdon:shporta';
 const CartContext = createContext(null);
+export const lineKey = (i) => `${i.id}|${i.size || ''}`;
 
 function load() {
   try {
     const items = JSON.parse(localStorage.getItem(KEY) || '[]');
-    return Array.isArray(items) ? items.filter((i) => typeof i.id === 'string' && i.qty > 0) : [];
+    return Array.isArray(items)
+      ? items.filter((i) => typeof i.id === 'string' && i.qty > 0).map((i) => ({ id: i.id, size: typeof i.size === 'string' ? i.size : '', qty: i.qty }))
+      : [];
   } catch {
     return [];
   }
@@ -26,21 +30,22 @@ export function CartProvider({ children }) {
     try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* storage blocked */ }
   }, [items]);
 
-  const add = useCallback((id) => {
+  const add = useCallback((id, size = '') => {
+    const key = lineKey({ id, size });
     setItems((list) => {
-      const found = list.find((i) => i.id === id);
+      const found = list.find((i) => lineKey(i) === key);
       return found
-        ? list.map((i) => (i.id === id ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1) } : i))
-        : [...list, { id, qty: 1 }];
+        ? list.map((i) => (lineKey(i) === key ? { ...i, qty: Math.min(MAX_QTY, i.qty + 1) } : i))
+        : [...list, { id, size, qty: 1 }];
     });
     setBump((n) => n + 1);
     notify(t('U shtua në shportë'));
   }, [notify, t]);
 
-  const setQty = useCallback((id, qty) => {
+  const setQty = useCallback((key, qty) => {
     setItems((list) => (qty < 1
-      ? list.filter((i) => i.id !== id)
-      : list.map((i) => (i.id === id ? { ...i, qty: Math.min(MAX_QTY, qty) } : i))));
+      ? list.filter((i) => lineKey(i) !== key)
+      : list.map((i) => (lineKey(i) === key ? { ...i, qty: Math.min(MAX_QTY, qty) } : i))));
   }, []);
 
   const removeMany = useCallback((ids) => setItems((list) => list.filter((i) => !ids.includes(i.id))), []);
@@ -52,7 +57,7 @@ export function CartProvider({ children }) {
     bump,
     add,
     setQty,
-    remove: (id) => removeMany([id]),
+    remove: (key) => setItems((list) => list.filter((i) => lineKey(i) !== key)),
     removeMany,
     clear,
   }), [items, bump, add, setQty, removeMany, clear]);
