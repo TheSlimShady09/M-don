@@ -175,7 +175,7 @@ const KNOWN = /^\/(katalogu|shporta)?\/?$|^\/produkti\/[a-z0-9-]+\/?$|^\/porosia
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n = 155) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 const CATALOG_HEADS = {
-  '': ['Albanian Hoodies & T-shirts — Shop M’DON', 'Shop Albanian hoodies and t-shirts with Shqip expressions from M’DON, an Albanian clothing brand in Toronto. Mostly unisex, shipped across Canada.'],
+  '': ['Albanian Hoodies & T-shirts — Shop M’DON', 'Shop Albanian hoodies and t-shirts with Shqip expressions, from an Albanian clothing brand in Toronto. Mostly unisex, shipped across Canada.'],
   burra: ['Albanian Hoodies & T-shirts for Men — M’DON', 'Albanian hoodies and t-shirts for men, with the Shqip expressions you grew up with. Albanian streetwear from Toronto, shipped across Canada.'],
   gra: ['Albanian Hoodies & T-shirts for Women — M’DON', 'Albanian hoodies and t-shirts for women, with Shqip expressions of love. Albanian streetwear from Toronto, shipped across Canada.'],
 };
@@ -229,7 +229,7 @@ function pageHead(req) {
     };
     return {
       title: `${name} — Albanian ${/^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie'} | M’DON`,
-      description: clip(`${name}, $${p.price} CAD, sizes S–XXL${colours.length ? `, ${colours.join(' or ').toLowerCase()}` : ''}. ${p.desc_en || p.desc_sq || ''}`),
+      description: clip(`${name}, $${p.price} CAD, sizes S–XXL${colours.length ? `, ${colours.join(' or ').toLowerCase()}` : ''}. ${(p.desc_en || p.desc_sq || '').replace(/M’DON\??/g, 'MDON')}`),   // no apostrophe in snippets: Google showed it as &#39;
       url,
       image: `${base}${p.image}`,
       imageSize: [1200, 1600],
