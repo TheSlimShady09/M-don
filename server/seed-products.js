@@ -88,7 +88,7 @@ export function seasonsForMaterial(material = '') {
 // Fall/Winter '26, the first M'DON collection: graphic tees and oversized hoodies, mostly unisex.
 // Added by schema version 8 (db.js); prices are a starting point and can be changed in the dashboard.
 const TEE = { material_sq: 'Pambuk', material_en: 'Cotton', price: 80 };
-const HOODIE = { material_sq: 'Pambuk', material_en: 'Cotton', price: 120 };
+const HOODIE = { material_sq: 'Pambuk', material_en: 'Cotton', price: 140 };
 const BOTH = { categories: ['burra', 'gra'], label: 'unisex' };
 export const FW26_PRODUCTS = [
   { id: 'hoodie-te-dua-zeze', name_sq: 'Hoodie Te Dua · E zezë', name_en: 'Te Dua Hoodie · Black', ...HOODIE, ...BOTH, featured: 1 },
