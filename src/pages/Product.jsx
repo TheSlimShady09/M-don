@@ -106,7 +106,7 @@ export default function Product() {
               <fieldset className="mt-9">
                 <div className="flex items-baseline justify-between">
                   <legend className="caps text-ink">{t('Masa')}</legend>
-                  <span className="text-[13px] text-stone">{t('Prerje oversized')}</span>
+                  <span className="text-[13px] text-stone">{t('Masa standarde')}</span>
                 </div>
                 <div
                   id="size-picker"
@@ -152,7 +152,7 @@ export default function Product() {
                   </ul>
                 </Details>
                 <Details title={t('Masa dhe prerja')}>
-                  <p>{t('Prerja është oversized: merr masën tënde të zakonshme për një veshje të gjerë, ose një masë më të vogël nëse e do më ngjitur.')}</p>
+                  <p>{t('Masat janë standarde: zgjidh masën që vesh zakonisht. Prerja është e gjerë, si në foto.')}</p>
                 </Details>
                 <Details title={t('Dërgesa dhe kthimi')}>
                   <p>

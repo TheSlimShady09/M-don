@@ -87,5 +87,5 @@ export const NOT_SOLD = ['anuluar', 'pret_pagesen'];
 
 export const MAX_QTY = 20;
 
-// Clothing sizes, smallest first (the cut is oversized)
+// Clothing sizes, smallest first (standard sizing)
 export const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
