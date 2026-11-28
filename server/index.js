@@ -175,9 +175,9 @@ const KNOWN = /^\/(katalogu|shporta)?\/?$|^\/produkti\/[a-z0-9-]+\/?$|^\/porosia
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n = 155) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 const CATALOG_HEADS = {
-  '': ['Shop the collection — M’DON', 'Graphic tees and oversized hoodies with Albanian expressions, from M’DON in Toronto. Mostly unisex, shipped across Canada.'],
-  burra: ['Men’s tees and hoodies — M’DON', 'Tees and hoodies for men, with the Albanian expressions you know. Albanian streetwear from Toronto, shipped across Canada.'],
-  gra: ['Women’s tees and hoodies — M’DON', 'Tees and hoodies for women, with Albanian expressions of affection. Albanian streetwear from Toronto, shipped across Canada.'],
+  '': ['Albanian Hoodies & T-shirts — Shop M’DON', 'Shop Albanian hoodies and t-shirts with Shqip expressions from M’DON, an Albanian clothing brand in Toronto. Mostly unisex, shipped across Canada.'],
+  burra: ['Albanian Hoodies & T-shirts for Men — M’DON', 'Albanian hoodies and t-shirts for men, with the Shqip expressions you grew up with. Albanian streetwear from Toronto, shipped across Canada.'],
+  gra: ['Albanian Hoodies & T-shirts for Women — M’DON', 'Albanian hoodies and t-shirts for women, with Shqip expressions of love. Albanian streetwear from Toronto, shipped across Canada.'],
 };
 
 /** What the page is, for search engines: null when it does not exist (unknown path or a piece no longer on sale) */
@@ -201,6 +201,7 @@ function pageHead(req) {
       image: [...new Set(images)],
       description: p.desc_en || p.desc_sq || name,
       brand: { '@type': 'Brand', name: 'M’DON' },
+      keywords: `Albanian ${/^tshirt-/.test(p.id) ? 't-shirt' : 'hoodie'}, Shqip, Albanian streetwear, Albanian clothing brand, Toronto`,
       ...(p.material_en ? { material: p.material_en } : {}),
       ...(colours.length ? { color: colours.join(', ') } : {}),
       size: SIZES.join(', '),
@@ -227,7 +228,7 @@ function pageHead(req) {
       },
     };
     return {
-      title: `${name} — M’DON`,
+      title: `${name} — Albanian ${/^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie'} | M’DON`,
       description: clip(`${name}, $${p.price} CAD, sizes S–XXL${colours.length ? `, ${colours.join(' or ').toLowerCase()}` : ''}. ${p.desc_en || p.desc_sq || ''}`),
       url,
       image: `${base}${p.image}`,

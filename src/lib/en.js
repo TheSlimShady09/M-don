@@ -3,7 +3,7 @@
 // Product names and materials are translated in the owner dashboard instead.
 const EN = {
   // Head
-  'M’DON — Streetwear shqiptar': 'M’DON — Albanian Streetwear',
+  'M’DON — Streetwear dhe veshje shqiptare, Toronto': 'M’DON — Albanian Streetwear & Clothing Brand, Toronto',
 
   // Header & menu
   'Kalo te përmbajtja': 'Skip to content',
