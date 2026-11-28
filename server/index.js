@@ -2,12 +2,13 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
-import { ROOT, UPLOAD_DIR, db, tx } from './db.js';
+import { ROOT, UPLOAD_DIR, db, tx, productFromRow } from './db.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 import { stripeEnabled, WEBHOOK_SECRET, PUBLIC_URL, handleWebhook, syncPending } from './stripe.js';
-import { CATEGORIES } from '../shared/shop.js';
+import { CATEGORIES, COLORS, CURRENCY, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../shared/shop.js';
 import { brevoEnabled, syncSubscribers } from './newsletter.js';
+import { FW26_MERGED } from './seed-products.js';
 import crypto from 'node:crypto';
 import { audit, createUser, endUserSessions, passwordProblem, setPassword, userCount, validEmail } from './auth.js';
 
@@ -168,12 +169,124 @@ app.get('/sitemap.xml', (req, res) => {
 const dist = path.join(ROOT, 'dist');
 // Addresses the shop really has; anything else gets the "not found" page with a real 404, so Google drops it
 const KNOWN = /^\/(katalogu|shporta)?\/?$|^\/produkti\/[a-z0-9-]+\/?$|^\/porosia\/[^/]+\/?$|^\/admin(\/.*)?$/;
+// ---------- Each page tells Google (and link previews on WhatsApp, Instagram…) what it is ----------
+// The page is built in the browser, so the server writes the title, description, photo, canonical address
+// and, on a product, its price and availability (schema.org Product) into the HTML before sending it.
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const clip = (s, n = 155) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
+const CATALOG_HEADS = {
+  '': ['Shop the collection — M’DON', 'Graphic tees and oversized hoodies with Albanian expressions, from M’DON in Toronto. Mostly unisex, shipped across Canada.'],
+  burra: ['Men’s tees and hoodies — M’DON', 'Tees and hoodies for men, with the Albanian expressions you know. Albanian streetwear from Toronto, shipped across Canada.'],
+  gra: ['Women’s tees and hoodies — M’DON', 'Tees and hoodies for women, with Albanian expressions of affection. Albanian streetwear from Toronto, shipped across Canada.'],
+};
+
+/** What the page is, for search engines: null when it does not exist (unknown path or a piece no longer on sale) */
+function pageHead(req) {
+  const base = siteUrl(req);
+  const m = req.path.match(/^\/produkti\/([a-z0-9-]+)\/?$/);
+  if (m) {
+    const row = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(m[1]);
+    if (!row) return null;
+    const p = productFromRow(row);
+    const name = p.name_en || p.name_sq;
+    const url = `${base}/produkti/${p.id}`;
+    const images = [p.image, p.image_back, ...p.colors.flatMap((c) => [c.image, c.image_back])].filter(Boolean).map((i) => `${base}${i}`);
+    const colours = p.colors.map((c) => COLORS[c.key]?.en).filter(Boolean);
+    const jsonld = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name,
+      sku: p.id,
+      url,
+      image: [...new Set(images)],
+      description: p.desc_en || p.desc_sq || name,
+      brand: { '@type': 'Brand', name: 'M’DON' },
+      ...(p.material_en ? { material: p.material_en } : {}),
+      ...(colours.length ? { color: colours.join(', ') } : {}),
+      size: SIZES.join(', '),
+      offers: {
+        '@type': 'Offer',
+        url,
+        price: p.price.toFixed(2),
+        priceCurrency: CURRENCY,
+        availability: 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@id': `${base}/#brand` },
+        shippingDetails: {
+          '@type': 'OfferShippingDetails',
+          shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'CA' },
+          shippingRate: { '@type': 'MonetaryAmount', value: (p.price >= SHIPPING_FREE_FROM ? 0 : SHIPPING_COST).toFixed(2), currency: CURRENCY },
+        },
+        hasMerchantReturnPolicy: {
+          '@type': 'MerchantReturnPolicy',
+          applicableCountry: 'CA',
+          returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+          merchantReturnDays: 30,
+          returnFees: 'https://schema.org/FreeReturn',
+        },
+      },
+    };
+    return {
+      title: `${name} — M’DON`,
+      description: clip(`${name}, $${p.price} CAD, sizes S–XXL${colours.length ? `, ${colours.join(' or ').toLowerCase()}` : ''}. ${p.desc_en || p.desc_sq || ''}`),
+      url,
+      image: `${base}${p.image}`,
+      imageSize: [1200, 1600],
+      type: 'product',
+      jsonld,
+    };
+  }
+  if (/^\/katalogu\/?$/.test(req.path)) {
+    const k = req.query.k in CATALOG_HEADS ? req.query.k : '';
+    const [title, description] = CATALOG_HEADS[k];
+    return { title, description, url: `${base}/katalogu${k ? `?k=${k}` : ''}` };
+  }
+  if (req.path === '/') return { url: `${base}/` };
+  return {};
+}
+
+let shell = null;
+function renderShell(head) {
+  shell = shell || fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  if (!head) return shell;
+  let html = shell;
+  const set = (re, value) => { html = html.replace(re, (_, a, b) => `${a}${esc(value)}${b}`); };
+  if (head.title) {
+    set(/(<title>)[^<]*(<\/title>)/, head.title);
+    set(/(<meta property="og:title" content=")[^"]*(")/, head.title);
+  }
+  if (head.description) {
+    set(/(<meta name="description" content=")[^"]*(")/, head.description);
+    set(/(<meta property="og:description" content=")[^"]*(")/, head.description);
+  }
+  if (head.url) set(/(<meta property="og:url" content=")[^"]*(")/, head.url);
+  if (head.image) {
+    set(/(<meta property="og:image" content=")[^"]*(")/, head.image);
+    set(/(<meta property="og:image:width" content=")[^"]*(")/, head.imageSize[0]);
+    set(/(<meta property="og:image:height" content=")[^"]*(")/, head.imageSize[1]);
+  }
+  if (head.type) set(/(<meta property="og:type" content=")[^"]*(")/, head.type);
+  const extra = [
+    head.url && `<link rel="canonical" href="${esc(head.url)}">`,
+    head.jsonld && `<script type="application/ld+json">${JSON.stringify(head.jsonld).replace(/</g, '\\u003c')}</script>`,
+  ].filter(Boolean).join('\n');
+  return extra ? html.replace('</head>', `${extra}\n</head>`) : html;
+}
+
+// The separate black and white pieces became one product with a colour choice: old links go to the new page
+const MERGED_FROM = Object.fromEntries(FW26_MERGED.flatMap((m) => m.from.map((old) => [old, m.id])));
+app.get('/produkti/:id', (req, res, next) => (MERGED_FROM[req.params.id] ? res.redirect(301, `/produkti/${MERGED_FROM[req.params.id]}`) : next()));
+
 if (!isDev && fs.existsSync(dist)) {
   app.use(express.static(dist, { index: false, maxAge: '1h' }));
   app.use((req, res, next) => {
     if (req.method !== 'GET') return next();
-    if (PRIVATE.some((p) => req.path.startsWith(p))) res.set('X-Robots-Tag', 'noindex');
-    return res.status(KNOWN.test(req.path) ? 200 : 404).sendFile(path.join(dist, 'index.html'));
+    if (PRIVATE.some((p) => req.path.startsWith(p))) {
+      res.set('X-Robots-Tag', 'noindex');
+      return res.sendFile(path.join(dist, 'index.html'));
+    }
+    const head = KNOWN.test(req.path) ? pageHead(req) : null;
+    return res.status(head ? 200 : 404).type('html').send(renderShell(head));
   });
 }
 
