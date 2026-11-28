@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLang } from '../lib/i18n.jsx';
 import { useShopConfig } from '../lib/config.js';
-import { PAYMENT_METHODS, SHIPPING_FREE_FROM } from '../../shared/shop.js';
+import { CHECKOUT_PAYMENTS, PAYMENT_METHODS, SHIPPING_FREE_FROM } from '../../shared/shop.js';
 import { Arrow, Kilim, Wrap } from './ui.jsx';
 import { LangSwitch, ModeSwitch } from './Header.jsx';
 import { QendisjeBand } from './LookArt.jsx';
@@ -23,7 +23,7 @@ export default function Footer() {
   const { t, pick, price } = useLang();
   const { stripe } = useShopConfig();
   const year = new Date().getFullYear();
-  const payments = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== 'karte' || stripe);
+  const payments = CHECKOUT_PAYMENTS.filter((k) => k !== 'karte' || stripe).map((k) => [k, PAYMENT_METHODS[k]]);   // only what checkout really offers
   const toTop = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
   const info = [
