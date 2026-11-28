@@ -84,3 +84,30 @@ export function seasonsForMaterial(material = '') {
   if (/\bli\b|liri|pambuk|mëndafsh|mendafsh/.test(m)) return WARM;
   return COLD;
 }
+
+// Fall/Winter '26, the first M'DON collection: graphic tees and oversized hoodies, mostly unisex.
+// Added by schema version 8 (db.js); prices are a starting point and can be changed in the dashboard.
+const TEE = { material_sq: 'Pambuk', material_en: 'Cotton', price: 65 };
+const HOODIE = { material_sq: 'Pambuk', material_en: 'Cotton', price: 120 };
+const BOTH = { categories: ['burra', 'gra'], label: 'unisex' };
+export const FW26_PRODUCTS = [
+  { id: 'hoodie-te-dua-zeze', name_sq: 'Hoodie Te Dua · E zezë', name_en: 'Te Dua Hoodie · Black', ...HOODIE, ...BOTH, featured: 1 },
+  { id: 'tshirt-tkam-zemer-zeze', name_sq: 'T-shirt T’kam Zemër · E zezë', name_en: 'T’kam Zemër T-shirt · Black', ...TEE, ...BOTH, featured: 1 },
+  { id: 'hoodie-she-likes-me-zeze', name_sq: 'Hoodie She Likes Me · E zezë', name_en: 'She Likes Me Hoodie · Black', ...HOODIE, categories: ['burra'], featured: 1 },
+  { id: 'tshirt-a-ke-ti-zemer', name_sq: 'T-shirt A Ke Ti Zemër?', name_en: 'A Ke Ti Zemër? T-shirt', ...TEE, ...BOTH, featured: 1 },
+  { id: 'hoodie-varja', name_sq: 'Hoodie Varja', name_en: 'Varja Hoodie', ...HOODIE, ...BOTH, featured: 1 },
+  { id: 'tshirt-luksin-e-kom-ves', name_sq: 'T-shirt Luksin e Kom Ves', name_en: 'Luksin e Kom Ves T-shirt', ...TEE, ...BOTH, featured: 1 },
+  { id: 'hoodie-mos-ta-nin-rrush', name_sq: 'Hoodie Mos Ta Nin Rrush', name_en: 'Mos Ta Nin Rrush Hoodie', ...HOODIE, ...BOTH, featured: 1 },
+  { id: 'tshirt-a-tmerr-malli', name_sq: 'T-shirt A T’merr Malli?', name_en: 'A T’merr Malli? T-shirt', ...TEE, ...BOTH, featured: 1 },
+  { id: 'hoodie-got-a-feeling', name_sq: 'Hoodie Got a Feeling', name_en: 'Got a Feeling Hoodie', ...HOODIE, ...BOTH },
+  { id: 'tshirt-got-a-feeling', name_sq: 'T-shirt Got a Feeling', name_en: 'Got a Feeling T-shirt', ...TEE, ...BOTH },
+  { id: 'hoodie-te-dua-bardhe', name_sq: 'Hoodie Te Dua · E bardhë', name_en: 'Te Dua Hoodie · White', ...HOODIE, ...BOTH },
+  { id: 'tshirt-te-dua', name_sq: 'T-shirt Te Dua', name_en: 'Te Dua T-shirt', ...TEE, ...BOTH },
+  { id: 'hoodie-she-likes-me-bardhe', name_sq: 'Hoodie She Likes Me · E bardhë', name_en: 'She Likes Me Hoodie · White', ...HOODIE, categories: ['burra'] },
+  { id: 'hoodie-luksin-e-kom-ves', name_sq: 'Hoodie Luksin e Kom Ves', name_en: 'Luksin e Kom Ves Hoodie', ...HOODIE, ...BOTH },
+  { id: 'tshirt-tkam-zemer-bardhe', name_sq: 'T-shirt T’kam Zemër · E bardhë', name_en: 'T’kam Zemër T-shirt · White', ...TEE, ...BOTH },
+  { id: 'tshirt-a-ke-ti-zemer-script', name_sq: 'T-shirt A Ke Ti Zemër? · Script', name_en: 'A Ke Ti Zemër? T-shirt · Script', ...TEE, ...BOTH },
+  { id: 'tshirt-tkena-shnetin', name_sq: 'T-shirt T’kena Shnetin', name_en: 'T’kena Shnetin T-shirt', ...TEE, ...BOTH },
+  { id: 'tshirt-a-ha-shqip', name_sq: 'T-shirt A Ha Shqip?', name_en: 'A Ha Shqip? T-shirt', ...TEE, ...BOTH },
+  { id: 'tshirt-varja', name_sq: 'T-shirt Varja', name_en: 'Varja T-shirt', ...TEE, ...BOTH },
+].map((p) => ({ image: `/img/koleksioni/${p.id}.jpg`, ...p }));

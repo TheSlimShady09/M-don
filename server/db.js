@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial } from './seed-products.js';
+import { SEED_PRODUCTS, SEED_SEASONS, seasonsForMaterial, FW26_PRODUCTS } from './seed-products.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Everything the shop writes (database + uploaded photos) lives here. Back this folder up.
@@ -251,6 +251,33 @@ if (db.prepare('PRAGMA user_version').get().user_version < 7) {
       );
       PRAGMA user_version = 7;
     `);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+// ---------- The Fall/Winter '26 collection (schema version 8) ----------
+// Adds the first real M'DON pieces and hides the old sample catalogue (hidden, not deleted: it can be shown again from the dashboard).
+if (db.prepare('PRAGMA user_version').get().user_version < 8) {
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO products (id, name_sq, name_en, categories, seasons, region, material_sq, material_en, label, price, badge, image, featured, sort_order)
+    VALUES (:id, :name_sq, :name_en, :categories, :seasons, '', :material_sq, :material_en, :label, :price, :badge, :image, :featured, :sort_order)
+  `);
+  const hide = db.prepare('UPDATE products SET active = 0, featured = 0 WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    SEED_PRODUCTS.forEach((p) => hide.run(p.id));
+    FW26_PRODUCTS.forEach((p, i) => insert.run({
+      label: null,
+      featured: 0,
+      ...p,
+      categories: JSON.stringify(p.categories),
+      seasons: JSON.stringify(['dimer']),
+      sort_order: i - 100,   // before anything already in the shop
+    }));
+    db.exec('PRAGMA user_version = 8');
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

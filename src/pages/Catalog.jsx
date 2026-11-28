@@ -10,14 +10,14 @@ import ProductCard from '../components/ProductCard.jsx';
 import Features from '../components/Features.jsx';
 
 const DESCRIPTIONS = {
-  '': 'Të gjitha veshjet e M’DON, nga Malësia deri në Gjirokastër.',
-  burra: 'Veshje për burra, të qepura me dorë: xhamadanë, jelekë dhe pallto leshi.',
-  gra: 'Veshje për gra, me qëndismat e Malësisë dhe argjendin e Shkodrës.',
+  '': 'Koleksioni Vjeshtë/Dimër ’26: bluza me grafika dhe hudi oversized, shumica unisex.',
+  burra: 'Bluza dhe hudi oversized, me shprehjet shqiptare që i njeh.',
+  gra: 'Bluza dhe hudi oversized, me shprehjet shqiptare të dashurisë.',
   femije: 'Trashëgimia jonë në masa të vogla: lesh i butë dhe qëndisje që zgjasin.',
   pranvere: 'Koleksioni i pranverës: liri, pambuk dhe qëndisje të lehta.',
   vere: 'Koleksioni i verës: liri i bardhë dhe mëndafsh, për ditët e nxehta.',
   vjeshte: 'Koleksioni i vjeshtës: lesh, kadife dhe motive qilimi.',
-  dimer: 'Koleksioni i dimrit: lesh i trashë, pallto dhe shalle.',
+  dimer: 'Koleksioni i parë i M’DON: bluza me grafika dhe hudi oversized.',
 };
 const TABS = [['', 'Të gjitha'], ['burra', 'Burra'], ['gra', 'Gra']]; // Fëmijë returns with the first kids drop
 const SORTS = {

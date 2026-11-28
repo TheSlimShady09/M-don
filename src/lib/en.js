@@ -267,14 +267,18 @@ const EN = {
   'Ku ndodhesh': 'Breadcrumb',
   'Kryefaqja': 'Home',
   'Katalogu': 'Catalogue',
-  'Të gjitha veshjet e M’DON, nga Malësia deri në Gjirokastër.': 'Every M’DON piece, from Malësia to Gjirokastër.',
-  'Veshje për burra, të qepura me dorë: xhamadanë, jelekë dhe pallto leshi.': 'Menswear, sewn by hand: xhamadans, vests and wool coats.',
-  'Veshje për gra, me qëndismat e Malësisë dhe argjendin e Shkodrës.': 'Womenswear with Malësia embroidery and Shkodra silver.',
+  'Koleksioni Vjeshtë/Dimër ’26: bluza me grafika dhe hudi oversized, shumica unisex.':
+    'Fall/Winter ’26: graphic tees and oversized hoodies, mostly unisex.',
+  'Bluza dhe hudi oversized, me shprehjet shqiptare që i njeh.':
+    'Oversized tees and hoodies, with the Albanian expressions you know.',
+  'Bluza dhe hudi oversized, me shprehjet shqiptare të dashurisë.':
+    'Oversized tees and hoodies, with Albanian expressions of affection.',
   'Trashëgimia jonë në masa të vogla: lesh i butë dhe qëndisje që zgjasin.': 'Our heritage in small sizes: soft wool and embroidery that lasts.',
   'Koleksioni i pranverës: liri, pambuk dhe qëndisje të lehta.': 'The spring collection: linen, cotton and light embroidery.',
   'Koleksioni i verës: liri i bardhë dhe mëndafsh, për ditët e nxehta.': 'The summer collection: white linen and silk, for the hot days.',
   'Koleksioni i vjeshtës: lesh, kadife dhe motive qilimi.': 'The autumn collection: wool, velvet and kilim motifs.',
-  'Koleksioni i dimrit: lesh i trashë, pallto dhe shalle.': 'The winter collection: heavy wool, coats and scarves.',
+  'Koleksioni i parë i M’DON: bluza me grafika dhe hudi oversized.':
+    'The first M’DON collection: graphic tees and oversized hoodies.',
   'Pranvera': 'Spring',
   'Vera': 'Summer',
   'Vjeshta': 'Autumn',
