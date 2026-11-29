@@ -410,6 +410,8 @@ const EN = {
   'Bli menjëherë': 'Buy now',
   'Ngjyra': 'Colour',
   'ngjyra': 'colours',
+  'Një djalë me syze dielli dhe bluzën e bardhë T’kena Shnetin': 'A young man in sunglasses wearing the white T’kena Shnetin t-shirt',
+  'Një vajzë në një pikë karburanti natën, me bluzën e bardhë A Ke Ti Zemër?': 'A young woman at a petrol station at night, wearing the white A Ke Ti Zemër? t-shirt',
 };
 
 export default EN;

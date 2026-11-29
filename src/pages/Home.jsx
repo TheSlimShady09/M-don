@@ -6,7 +6,6 @@ import { api } from '../lib/api.js';
 import { useToast } from '../lib/toast.jsx';
 import { Arrow, Kilim, Reveal, Wrap, Zigzag } from '../components/ui.jsx';
 import { GjirokasterArt, QendisjeArt, ThethArt } from '../components/LookArt.jsx';
-import OutfitArt from '../components/OutfitArt.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import Features from '../components/Features.jsx';
 import Logo, { Monogram } from '../components/Logo.jsx';
@@ -82,8 +81,8 @@ function PreOrder() {
 }
 
 const CATS = [
-  { k: 'burra', name: 'Burra', art: 'Ilustrim: hudi e zezë me shqiponjë të kuqe në gjoks, xhinse dhe atlete të bardha' },
-  { k: 'gra', name: 'Gra', art: 'Ilustrim: xhaketë e zezë mbi bluzë të bardhë, pantallona të gjera të kuqe dhe atlete të bardha' },
+  { k: 'burra', name: 'Burra', photo: '/img/kategori-burra.jpg', pos: '50% 30%', art: 'Një djalë me syze dielli dhe bluzën e bardhë T’kena Shnetin' },
+  { k: 'gra', name: 'Gra', photo: '/img/kategori-gra.jpg', pos: '45% 40%', art: 'Një vajzë në një pikë karburanti natën, me bluzën e bardhë A Ke Ti Zemër?' },
   // Fëmijë comes back with the first kids drop
 ];
 
@@ -96,7 +95,13 @@ function Categories() {
           <Reveal as="li" key={c.k} delay={i * 90}>
             <Link to={`/katalogu?k=${c.k}`} className="group block" aria-label={`${t('Shiko')} ${t(c.name)}`}>
               <div className="overflow-hidden">
-                <OutfitArt kind={c.k} label={t(c.art)} className="block aspect-[4/5] w-full transition-transform duration-[800ms] ease-[var(--ease-brand)] group-hover:scale-[1.035]" />
+                <img
+                  src={c.photo}
+                  alt={t(c.art)}
+                  loading="lazy"
+                  style={{ objectPosition: c.pos }}
+                  className="block aspect-[4/5] w-full object-cover transition-transform duration-[800ms] ease-[var(--ease-brand)] group-hover:scale-[1.035]"
+                />
               </div>
               <div className="mt-6 flex items-baseline justify-between gap-4 border-b border-white/40 pb-4">
                 <h2 className="font-serif text-[length:clamp(36px,3.4vw,52px)] font-light leading-none tracking-[.02em]">{t(c.name)}</h2>
