@@ -165,6 +165,9 @@ function Season() {
   );
 }
 
+// The lookbook is kept but hidden; true brings it back (and its link in the footer)
+export const SHOW_LOOKBOOK = false;
+
 function Lookbook() {
   const { t } = useLang();
   const caption = 'mt-3.5 caps-xs text-white/62';
@@ -364,8 +367,8 @@ export default function Home() {
       <Season />
       <Features />
       <Newsletter />
-      {/* Lookbook closes the page */}
-      <Lookbook />
+      {/* Lookbook (Theth, Gjirokastër, embroidery) is switched off for now; set to true to show it again at the end of the page */}
+      {SHOW_LOOKBOOK && <Lookbook />}
     </>
   );
 }
