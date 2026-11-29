@@ -81,7 +81,7 @@ function PreOrder() {
 }
 
 const CATS = [
-  { k: 'burra', name: 'Burra', photo: '/img/kategori-burra.jpg', pos: '50% 30%', art: 'Një djalë me syze dielli dhe bluzën e bardhë T’kena Shnetin' },
+  { k: 'burra', name: 'Burra', photo: '/img/kategori-burra-2.jpg', pos: '50% 30%', art: 'Një djalë me syze dielli dhe bluzën e bardhë T’kena Shnetin' },
   { k: 'gra', name: 'Gra', photo: '/img/kategori-gra.jpg', pos: '45% 40%', art: 'Një vajzë në një pikë karburanti natën, me bluzën e bardhë A Ke Ti Zemër?' },
   // Fëmijë comes back with the first kids drop
 ];
