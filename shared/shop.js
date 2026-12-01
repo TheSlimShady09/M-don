@@ -23,7 +23,9 @@ export const shippingFor = (subtotal, onlyTest = false) => (onlyTest || subtotal
 // A $1 piece for trying real card payments: it opens only from its own link (never listed, never indexed)
 // and ships free, so the charge is exactly $1. Hide it from the dashboard when the test is done.
 export const TEST_PRODUCT_ID = 'test-1-dollar';
-export const isListed = (p) => p.id !== TEST_PRODUCT_ID;
+// true: the $1 test product shows in the catalog (Google still never sees it). Set false to hide it again.
+export const SHOW_TEST_PRODUCT = true;
+export const isListed = (p) => SHOW_TEST_PRODUCT || p.id !== TEST_PRODUCT_ID;
 
 export const CATEGORIES = {
   burra: { sq: 'Burra', en: 'Men' },
