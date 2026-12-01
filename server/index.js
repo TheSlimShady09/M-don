@@ -78,9 +78,16 @@ app.disable('x-powered-by');
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 
 // Security headers. The strict content policy only in production: the dev server injects inline scripts.
+// The page's own small inline script (light mode before first paint) is allowed by its hash, read from the build
+const inlineHashes = (() => {
+  try {
+    const html = fs.readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8');
+    return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
+  } catch { return []; }
+})();
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  ["script-src 'self'", ...inlineHashes].join(' '),
   "style-src 'self' https://fonts.googleapis.com",
   'font-src https://fonts.gstatic.com',
   "img-src 'self' data: blob:",
@@ -216,7 +223,7 @@ const FAQ = [
 ];
 const activeProducts = () => db.prepare('SELECT * FROM products WHERE active = 1 AND id != ? ORDER BY sort_order').all(TEST_PRODUCT_ID).map(productFromRow);
 const productLine = (base, p) => `<li><a href="${base}/produkti/${p.id}">${esc(p.name_en || p.name_sq)}</a> — $${p.price} CAD</li>`;
-const textBlock = (inner) => `<div style="max-width:760px;margin:0 auto;padding:48px 20px;color:#bbb;font:15px/1.6 sans-serif">${inner}</div>`;
+const textBlock = (inner) => `<div class="seo-text">${inner}</div>`;
 function homeText(base) {
   return textBlock(`<h1>M’DON — Albanian streetwear and clothing brand in Toronto</h1><p>${esc(BRAND_FACTS)}</p>`
     + `<h2>The collection</h2><ul>${activeProducts().map((p) => productLine(base, p)).join('')}</ul>`
