@@ -18,7 +18,12 @@ export function postalCode(value) {
   return /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]\d[ABCEGHJ-NPRSTV-Z]\d$/.test(s) ? `${s.slice(0, 3)} ${s.slice(3)}` : null;
 }
 
-export const shippingFor = (subtotal) => (subtotal === 0 || subtotal >= SHIPPING_FREE_FROM ? 0 : SHIPPING_COST);
+export const shippingFor = (subtotal, onlyTest = false) => (onlyTest || subtotal === 0 || subtotal >= SHIPPING_FREE_FROM ? 0 : SHIPPING_COST);
+
+// A $1 piece for trying real card payments: it opens only from its own link (never listed, never indexed)
+// and ships free, so the charge is exactly $1. Hide it from the dashboard when the test is done.
+export const TEST_PRODUCT_ID = 'test-1-dollar';
+export const isListed = (p) => p.id !== TEST_PRODUCT_ID;
 
 export const CATEGORIES = {
   burra: { sq: 'Burra', en: 'Men' },

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { db, tx, productFromRow } from '../db.js';
 import { validEmail } from '../auth.js';
-import { shippingFor, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY, SIZES, COLORS } from '../../shared/shop.js';
+import { shippingFor, TEST_PRODUCT_ID, CHECKOUT_PAYMENTS, PROVINCES, postalCode, MAX_QTY, SIZES, COLORS } from '../../shared/shop.js';
 import { stripe, stripeEnabled, createCheckout, markPaid } from '../stripe.js';
 import { brevoEnabled, pushSubscriber } from '../newsletter.js';
 import { recordVisit } from '../visits.js';
@@ -86,7 +86,7 @@ router.post('/orders', async (req, res) => {
   if (missing.length) return res.status(409).json({ error: 'unavailable' });
 
   const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
-  const shipping = shippingFor(subtotal);
+  const shipping = shippingFor(subtotal, lines.every((l) => l.product.id === TEST_PRODUCT_ID));
   const total = subtotal + shipping;
 
   // Card orders wait for Stripe's confirmation before they show up as new work

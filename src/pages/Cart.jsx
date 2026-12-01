@@ -5,7 +5,7 @@ import { lineKey, useCart } from '../lib/cart.jsx';
 import { useProducts } from '../lib/products.js';
 import { api } from '../lib/api.js';
 import { useShopConfig } from '../lib/config.js';
-import { CHECKOUT_PAYMENTS, COLORS, MAX_QTY, PAYMENT_METHODS, PROVINCES, SHIPPING_FREE_FROM, postalCode, shippingFor } from '../../shared/shop.js';
+import { CHECKOUT_PAYMENTS, COLORS, TEST_PRODUCT_ID, MAX_QTY, PAYMENT_METHODS, PROVINCES, SHIPPING_FREE_FROM, postalCode, shippingFor } from '../../shared/shop.js';
 import { Arrow, Chest, Kilim, Media, Wrap } from '../components/ui.jsx';
 import CardMarks from '../components/CardMarks.jsx';
 
@@ -55,7 +55,7 @@ function Field({ id, label, error, children }) {
 export default function Cart() {
   const { t, lang, pick, pname, price } = useLang();
   const { items, setQty, remove, removeMany, clear } = useCart();
-  const { products, loading, error: loadError } = useProducts();
+  const { all: products, loading, error: loadError } = useProducts();
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -84,7 +84,7 @@ export default function Cart() {
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const lines = items.map((i) => ({ ...i, p: byId.get(i.id) })).filter((l) => l.p);
   const subtotal = lines.reduce((s, l) => s + l.p.price * l.qty, 0);
-  const shipping = shippingFor(subtotal);
+  const shipping = shippingFor(subtotal, lines.length > 0 && lines.every((l) => l.id === TEST_PRODUCT_ID));
 
   // Pieces removed from the shop since they were added: drop them and say so
   useEffect(() => {

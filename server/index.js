@@ -6,7 +6,7 @@ import { ROOT, UPLOAD_DIR, db, tx, productFromRow } from './db.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 import { stripeEnabled, WEBHOOK_SECRET, PUBLIC_URL, handleWebhook, syncPending } from './stripe.js';
-import { CATEGORIES, COLORS, CURRENCY, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../shared/shop.js';
+import { CATEGORIES, COLORS, CURRENCY, TEST_PRODUCT_ID, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../shared/shop.js';
 import { brevoEnabled, syncSubscribers } from './newsletter.js';
 import { FW26_MERGED } from './seed-products.js';
 import crypto from 'node:crypto';
@@ -184,7 +184,7 @@ app.get('/sitemap.xml', (req, res) => {
     // Only what the shop shows now: no Fëmijë until the kids drop, and only the winter collection
     ...Object.keys(CATEGORIES).filter((k) => k !== 'femije').map((k) => [`/katalogu?k=${k}`, '0.8']),
     // every piece on sale has its own page
-    ...db.prepare('SELECT id FROM products WHERE active = 1 ORDER BY sort_order').all().map((r) => [`/produkti/${r.id}`, '0.7']),
+    ...db.prepare('SELECT id FROM products WHERE active = 1 AND id != ? ORDER BY sort_order').all(TEST_PRODUCT_ID).map((r) => [`/produkti/${r.id}`, '0.7']),
   ];
   const urls = pages.map(([p, priority]) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq><priority>${priority}</priority></url>`);
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
@@ -214,7 +214,7 @@ const FAQ = [
   ['Does M’DON ship across Canada?', 'Yes. M’DON ships anywhere in Canada. Shipping is free on orders over $250 CAD, otherwise $15.'],
   ['How much do M’DON hoodies and t-shirts cost?', 'T-shirts are $80 CAD and hoodies are $140 CAD, in sizes S to XXL. Most pieces are unisex.'],
 ];
-const activeProducts = () => db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort_order').all().map(productFromRow);
+const activeProducts = () => db.prepare('SELECT * FROM products WHERE active = 1 AND id != ? ORDER BY sort_order').all(TEST_PRODUCT_ID).map(productFromRow);
 const productLine = (base, p) => `<li><a href="${base}/produkti/${p.id}">${esc(p.name_en || p.name_sq)}</a> — $${p.price} CAD</li>`;
 const textBlock = (inner) => `<div style="max-width:760px;margin:0 auto;padding:48px 20px;color:#bbb;font:15px/1.6 sans-serif">${inner}</div>`;
 function homeText(base) {
@@ -235,6 +235,7 @@ function pageHead(req) {
   if (m) {
     const row = db.prepare('SELECT * FROM products WHERE id = ? AND active = 1').get(m[1]);
     if (!row) return null;
+    if (row.id === TEST_PRODUCT_ID) return { title: 'Test — M’DON', noindex: true };
     const p = productFromRow(row);
     const name = p.name_en || p.name_sq;
     const url = `${base}/produkti/${p.id}`;
@@ -326,6 +327,7 @@ function renderShell(head) {
   }
   if (head.type) set(/(<meta property="og:type" content=")[^"]*(")/, head.type);
   const extra = [
+    head.noindex && '<meta name="robots" content="noindex, nofollow">',
     head.url && `<link rel="canonical" href="${esc(head.url)}">`,
     head.jsonld && `<script type="application/ld+json">${JSON.stringify(head.jsonld).replace(/</g, '\\u003c')}</script>`,
   ].filter(Boolean).join('\n');

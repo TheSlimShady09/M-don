@@ -13,14 +13,14 @@ import NotFound from './NotFound.jsx';
 export default function Product() {
   const { id } = useParams();
   const { t, lang, pick, pname, pmaterial, price } = useLang();
-  const { products, loading, error } = useProducts();
+  const { products, all, loading, error } = useProducts();
   const { add } = useCart();
   const navigate = useNavigate();
   const [size, setSize] = useState('');
   const [sizeError, setSizeError] = useState(false);
   const [view, setView] = useState(0);
   const [color, setColor] = useState('');
-  const p = products.find((x) => x.id === id);
+  const p = all.find((x) => x.id === id);
   useTitle(p ? pname(p) : null);
 
   // A new product starts fresh: no size chosen, front photo first

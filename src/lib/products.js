@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import { isListed } from '../../shared/shop.js';
 
 // One request per page load, shared by every component that needs the catalogue
 let request = null;
@@ -21,5 +22,6 @@ export function useProducts() {
     return () => { alive = false; };
   }, []);
 
-  return state;
+  // `products`: what the shop lists; `all`: also the unlisted test piece (product page and cart)
+  return { ...state, products: state.products.filter(isListed), all: state.products };
 }

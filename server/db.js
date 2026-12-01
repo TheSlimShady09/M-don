@@ -343,6 +343,25 @@ if (db.prepare('PRAGMA user_version').get().user_version < 10) {
   }
 }
 
+// ---------- A $1 piece for testing real card payments (schema version 11) ----------
+// Unlisted: only its own link opens it (/produkti/test-1-dollar). Hide it from the dashboard after the test.
+if (db.prepare('PRAGMA user_version').get().user_version < 11) {
+  db.exec('BEGIN');
+  try {
+    db.prepare(`
+      INSERT OR IGNORE INTO products (id, name_sq, name_en, categories, seasons, region, material_sq, material_en, label, price, image, image_back, desc_sq, desc_en, featured, active, sort_order)
+      VALUES ('test-1-dollar', 'Produkt test', 'Test product', '[]', '[]', '', 'Provë', 'Test', 'unisex', 1,
+        '/img/koleksioni/tshirt-te-dua.jpg', '/img/koleksioni/tshirt-te-dua-mbrapa.jpg',
+        'Vetëm për të provuar pagesën me kartë. Nuk dërgohet asgjë.', 'Only for testing card payment. Nothing is shipped.', 0, 1, 999)
+    `).run();
+    db.exec('PRAGMA user_version = 11');
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
 export function tx(fn) {
   db.exec('BEGIN');
   try {
