@@ -91,14 +91,25 @@ export function resetPasswordEmail({ site, logo, address, link }) {
   const body = `
     ${eyebrow('Paneli i pronarit')}
     ${heading('Fjalëkalim i ri')}
-    ${para('Dikush (shpresojmë ti) kërkoi të ndryshojë fjalëkalimin e panelit të M’DON. Lidhja vlen 30 minuta dhe vetëm një herë. Pas saj, paneli do të të kërkojë sërish kodin 6-shifror nga aplikacioni.')}
+    ${para('Dikush (shpresojmë ti) kërkoi të ndryshojë fjalëkalimin e panelit të M’DON. Lidhja vlen 30 minuta dhe vetëm një herë. Pas saj, paneli do të të dërgojë si zakonisht kodin 6-shifror me email.')}
     ${button(link, 'Zgjidh fjalëkalimin e ri')}
     ${divider}
     ${eyebrow('Owner panel')}
     ${heading('A new password', 30)}
-    ${para('Someone (hopefully you) asked to change the M’DON panel password. The link works for 30 minutes, once. The panel will still ask for the 6-digit code from your app.')}
+    ${para('Someone (hopefully you) asked to change the M’DON panel password. The link works for 30 minutes, once. The panel will still email you the 6-digit code.')}
     ${para('Nuk e kërkove ti? Mos bëj asgjë: fjalëkalimi mbetet i njëjti. · Didn’t ask for this? Do nothing: your password stays the same.')}`;
   return layout({ title: 'Fjalëkalim i ri · M’DON', preheader: 'Lidhja për fjalëkalimin e ri, e vlefshme 30 minuta.', site, logo, address, body, unsubscribe: false });
+}
+
+export function loginCodeEmail({ site, logo, address, code }) {
+  const big = `<p style="margin:28px 0;font-family:'Courier New',monospace;font-size:40px;letter-spacing:.3em;color:#9b111e;font-weight:bold;">${code}</p>`;
+  const body = `
+    ${eyebrow('Paneli i pronarit')}
+    ${heading('Kodi për të hyrë')}
+    ${para('Shkruaje këtë kod te paneli i M’DON. Vlen 10 minuta.')}
+    ${big}
+    ${para('Nuk po hyn ti? Dikush e di fjalëkalimin tënd: ndryshoje sa më shpejt. Pa këtë kod nuk mund të hyjë. · Not you? Someone knows your password: change it. Without this code they cannot get in.')}`;
+  return layout({ title: 'Kodi i hyrjes · M’DON', preheader: `Kodi yt: ${code}`, site, logo, address, body, unsubscribe: false });
 }
 
 /** Double opt-in: Brevo replaces {{ doubleoptin }} with the person's confirmation link */

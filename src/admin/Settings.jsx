@@ -46,10 +46,6 @@ function PasswordCard() {
             <PasswordInput id="pw-again" autoComplete="new-password" required value={f.again} onChange={set('again')} className={field} />
           </div>
         </div>
-        <div>
-          <label htmlFor="pw-code" className={labelCls}>Kodi nga aplikacioni</label>
-          <input id="pw-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={9} value={f.code} onChange={set('code')} className={`${codeInput} sm:max-w-56`} />
-        </div>
         <ErrorNote>{msg.error}</ErrorNote>
         {msg.ok && <p role="status" className="border-l-2 border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-3 text-sm">{msg.ok}</p>}
         <div><button type="submit" disabled={busy} className={btnPrimary}>{busy ? 'Po ruhet…' : 'Ruaj fjalëkalimin'}</button></div>
@@ -89,15 +85,9 @@ function EmailCard() {
           <label htmlFor="em-next" className={labelCls}>Email-i i ri</label>
           <input id="em-next" type="email" autoComplete="email" required value={f.email} onChange={set('email')} className={field} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="em-pw" className={labelCls}>Fjalëkalimi aktual</label>
-            <PasswordInput id="em-pw" autoComplete="current-password" required value={f.password} onChange={set('password')} className={field} />
-          </div>
-          <div>
-            <label htmlFor="em-code" className={labelCls}>Kodi nga aplikacioni</label>
-            <input id="em-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={9} value={f.code} onChange={set('code')} className={codeInput} />
-          </div>
+        <div className="sm:max-w-[50%]">
+          <label htmlFor="em-pw" className={labelCls}>Fjalëkalimi aktual</label>
+          <PasswordInput id="em-pw" autoComplete="current-password" required value={f.password} onChange={set('password')} className={field} />
         </div>
         <ErrorNote>{msg.error}</ErrorNote>
         {msg.ok && <p role="status" className="border-l-2 border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-3 text-sm">{msg.ok}</p>}
@@ -107,6 +97,22 @@ function EmailCard() {
   );
 }
 
+function EmailCodeCard() {
+  const { email } = useAdmin();
+  return (
+    <Card className="p-6">
+      <div className="flex items-start justify-between gap-4">
+        <h2 className="text-[17px] font-medium">Verifikimi në dy hapa</h2>
+        <span className="bg-emerald-100 px-2.5 py-1 text-[11px] font-medium text-emerald-900">Aktiv</span>
+      </div>
+      <p className="mt-2 text-sm text-muted">Çdo hyrje kërkon fjalëkalimin dhe një kod 6-shifror që vjen me email te <strong className="font-medium text-fg">{email}</strong>. Kodi vlen 10 minuta.</p>
+      <p className="mt-4 text-[13px] text-muted">Ndrysho email-in më lart nëse do që kodi të vijë diku tjetër.</p>
+    </Card>
+  );
+}
+
+// The old authenticator-app card, no longer shown (sign-in uses the emailed code)
+// eslint-disable-next-line no-unused-vars
 function TwoFactorCard() {
   const call = useAdminApi();
   const { user, email, refresh } = useAdmin();
@@ -192,7 +198,7 @@ export default function Settings() {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <PasswordCard />
         <EmailCard />
-        <TwoFactorCard />
+        <EmailCodeCard />
         <DevicesCard />
       </div>
     </>

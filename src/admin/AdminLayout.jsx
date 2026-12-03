@@ -86,7 +86,7 @@ export default function AdminLayout({ children }) {
   const footer = (
     <div className="border-t border-white/10 px-4 pt-5 text-sm">
       <p className="truncate text-white/80" title={email}>{email}</p>
-      <p className="mt-0.5 text-xs text-white/50">{user?.role === 'pronar' ? 'Pronari' : 'Administrator'} · {user?.twoFactor ? '2FA aktiv' : '2FA e palidhur'}</p>
+      <p className="mt-0.5 text-xs text-white/50">{user?.role === 'pronar' ? 'Pronari' : 'Administrator'} · Kod me email</p>
       <div className="mt-4"><ThemeToggle theme={theme} onChange={setTheme} /></div>
       <div className="mt-4 flex items-center justify-between gap-3">
         <Link to="/" target="_blank" className="caps-xs text-white/62 hover:text-white">Shiko dyqanin ↗</Link>
@@ -131,7 +131,7 @@ export default function AdminLayout({ children }) {
               <strong className="font-medium">Paneli është hapur pa hyrje</strong>, vetëm për ta parë në këtë kompjuter. Kur të mbarosh, ndal serverin dhe nis <code className="bg-black/10 px-1 font-mono dark:bg-white/10">npm run dev</code> që të kthehet hyrja me email, fjalëkalim dhe kod.
             </div>
           )}
-          {!preview && user && user.recoveryLeft <= 3 && (
+          {false && !preview && user && user.recoveryLeft <= 3 && (
             <Link to="/admin/cilesimet" className="mb-6 block border-l-2 border-accent bg-surface px-4 py-3 text-sm hover:bg-hover">
               {user.recoveryLeft === 0 ? 'Nuk të ka mbetur asnjë kod rezervë.' : `Të kanë mbetur vetëm ${user.recoveryLeft} kode rezervë.`} Krijo kode të reja te Cilësimet →
             </Link>

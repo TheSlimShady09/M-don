@@ -182,9 +182,9 @@ export function checkSecondFactor(user, code) {
   return null;
 }
 
-export function confirmIdentity(user, { password, code }) {
+// Inside the panel the session already passed the emailed code, so the password is enough to confirm it is you
+export function confirmIdentity(user, { password }) {
   if (!verifyPassword(password, user.password_hash).ok) return 'Fjalëkalimi është i gabuar.';
-  if (!checkSecondFactor(user, code)) return 'Kodi nga aplikacioni është i gabuar ose ka skaduar.';
   return null;
 }
 
@@ -211,7 +211,7 @@ const pending = new Map(); // sha256(token) -> { userId, stage, secret, attempts
 
 export function startPending(res, user, { secure }) {
   const token = crypto.randomBytes(32).toString('base64url');
-  const stage = user.must_change_password ? 'password' : user.totp_secret ? 'totp' : 'enroll';
+  const stage = user.must_change_password ? 'password' : 'email';   // then a 6-digit code sent by email
   for (const [k, v] of pending) if (v.expires < Date.now() || v.userId === user.id) pending.delete(k);
   pending.set(sha256(token), { userId: user.id, stage, secret: null, attempts: 0, expires: Date.now() + PENDING_MS });
   res.cookie(cookieNames(secure).pending, token, cookieOpts(secure, PENDING_MS));

@@ -12,7 +12,8 @@ import {
 } from '../auth.js';
 import { CATEGORIES, SEASONS, REGIONS, LABELS, BADGES, ORDER_STATUSES, PAYMENT_METHODS, CHECKOUT_PAYMENTS, PAYMENT_STATUSES, NOT_SOLD } from '../../shared/shop.js';
 import { dashboardUrl, PUBLIC_URL } from '../stripe.js';
-import { createResetToken, resetMailEnabled, resetTokenUser, sendResetEmail, useResetToken } from '../password-reset.js';
+import { createResetToken, resetMailEnabled, resetTokenUser, sendLoginCode, sendResetEmail, useResetToken } from '../password-reset.js';
+import crypto from 'node:crypto';
 import { brevoEnabled, removeSubscriber } from '../newsletter.js';
 import { visitStats } from '../visits.js';
 
@@ -105,7 +106,7 @@ export default function adminRoutes({ isDev, noLogin = false, ownerSetupProblem 
     return res.status(401).json({ error: 'Kodi është i gabuar ose ka skaduar. Provo përsëri.' });
   };
 
-  const afterPassword = (user) => (user.totp_secret ? 'totp' : 'enroll');
+  const afterPassword = () => 'email';
 
   // Step: a new account (or a reset) must choose its own password first
   router.post('/login/password', pendingStage('password'), (req, res) => {
@@ -119,6 +120,48 @@ export default function adminRoutes({ isDev, noLogin = false, ownerSetupProblem 
     const next = afterPassword(user);
     updatePending(req.pending, { stage: next });
     res.json({ next });
+  });
+
+  // Step: a 6-digit code sent to the account's email (replaces the authenticator app)
+  const CODE_MS = 10 * 60 * 1000;
+  const RESEND_MS = 45 * 1000;
+  const hashCode = (c) => crypto.createHash('sha256').update(String(c)).digest('hex');
+  const maskEmail = (e) => e.replace(/^(.)(.*)(.@.*)$/, (_, a, mid, b) => a + '•'.repeat(Math.min(mid.length, 6)) + b);
+
+  router.post('/login/email/send', pendingStage('email'), async (req, res) => {
+    const p = req.pending;
+    const now = Date.now();
+    const to = maskEmail(p.user.email);
+    // Opening the step again (refresh) within the wait does not send another one
+    if (p.codeSentAt && now - p.codeSentAt < RESEND_MS) return res.json({ to, sent: false, waitSeconds: Math.ceil((RESEND_MS - (now - p.codeSentAt)) / 1000) });
+    if ((p.codeSends || 0) >= 5) { endPending(req, res, opts); return res.status(429).json({ error: TOO_MANY, restart: true }); }
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    if (!resetMailEnabled) {
+      if (!isDev) return res.status(503).json({ error: 'Email-i nuk është i lidhur në server (BREVO_API_KEY). Kodi nuk mund të dërgohet.' });
+      console.log(`
+  Kodi i hyrjes për ${p.user.email}: ${code}
+`);
+    } else {
+      try { await sendLoginCode(p.user.email, code); } catch (err) {
+        console.error(`Kodi i hyrjes nuk u dërgua: ${err.message}`);
+        return res.status(502).json({ error: 'Email-i me kodin nuk u dërgua. Provo përsëri pas pak.' });
+      }
+    }
+    updatePending(p, { codeHash: hashCode(code), codeExpires: now + CODE_MS, codeSentAt: now, codeSends: (p.codeSends || 0) + 1 });
+    res.json({ to, sent: true, waitSeconds: RESEND_MS / 1000 });
+  });
+
+  router.post('/login/email', pendingStage('email'), (req, res) => {
+    const p = req.pending;
+    if (isLocked(p.user)) { endPending(req, res, opts); return res.status(429).json({ error: TOO_MANY, restart: true }); }
+    const code = String(req.body?.code || '').replace(/D/g, '');
+    const ok = p.codeHash && p.codeExpires > Date.now() && code.length === 6
+      && crypto.timingSafeEqual(Buffer.from(hashCode(code)), Buffer.from(p.codeHash));
+    if (!ok) return wrongCode(req, res, p);
+    endPending(req, res, opts);
+    startSession(req, res, p.user, opts);
+    audit(req, p.user, 'login_ok', 'Me kod në email');
+    res.json({ ok: true });
   });
 
   // Step: link the authenticator app (first sign-in)

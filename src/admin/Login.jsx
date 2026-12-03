@@ -68,7 +68,7 @@ function PasswordStep({ setup, notice, onNext, onForgot }) {
   return (
     <Shell title={setup ? 'Krijo llogarinë e pronarit' : 'Paneli i pronarit'}>
       <Steps at={0} />
-      {setup && <p className="mb-8 text-center text-sm text-white/70">Kjo bëhet vetëm një herë. Në hapin tjetër do të lidhësh telefonin për verifikimin në dy hapa.</p>}
+      {setup && <p className="mb-8 text-center text-sm text-white/70">Kjo bëhet vetëm një herë. Pas fjalëkalimit, në çdo hyrje do të të vijë një kod me email.</p>}
       <form onSubmit={submit} className="grid gap-5">
         {notice && !error && <p role="status" className={note}>{notice}</p>}
         <div>
@@ -118,7 +118,7 @@ function ForgotStep({ onBack }) {
         </div>
       ) : (
         <form onSubmit={submit} className="grid gap-5">
-          <p className="text-center text-sm text-white/70">Shkruaj email-in e llogarisë. Do të të dërgojmë një lidhje për të zgjedhur një fjalëkalim të ri. Kodi 6-shifror nga aplikacioni do të kërkohet përsëri.</p>
+          <p className="text-center text-sm text-white/70">Shkruaj email-in e llogarisë. Do të të dërgojmë një lidhje për të zgjedhur një fjalëkalim të ri. Kodi 6-shifror me email do të kërkohet përsëri.</p>
           <div>
             <label htmlFor="fg-email" className={label}>Email-i</label>
             <input id="fg-email" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
@@ -148,7 +148,7 @@ export function ResetPassword({ token, onDone }) {
     if (f.password !== f.again) return setError('Fjalëkalimet nuk përputhen.');
     return run(async () => {
       await api('/admin/reset', { method: 'POST', body: { token, password: f.password } });
-      onDone('Fjalëkalimi u ndryshua. Hyr me fjalëkalimin e ri dhe kodin nga aplikacioni.');
+      onDone('Fjalëkalimi u ndryshua. Hyr me fjalëkalimin e ri dhe kodin që të vjen me email.');
     }).catch(() => {});
   };
 
@@ -339,6 +339,56 @@ function TotpStep({ onDone, onRestart }) {
   );
 }
 
+// ---------- Every sign-in: the 6-digit code sent by email ----------
+
+function EmailCodeStep({ onDone, onRestart }) {
+  const [code, setCode] = useState('');
+  const [to, setTo] = useState('');
+  const [wait, setWait] = useState(0);
+  const [sentNote, setSentNote] = useState('');
+  const { error, setError, busy, run } = useStep();
+
+  const send = () => api('/admin/login/email/send', { method: 'POST' })
+    .then((r) => { setTo(r.to); setWait(r.waitSeconds || 0); if (r.sent) setSentNote('Kodi u dërgua.'); setError(''); })
+    .catch((err) => (err.data?.restart ? onRestart(err.message) : setError(err.message)));
+
+  useEffect(() => { send(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      await api('/admin/login/email', { method: 'POST', body: { code } });
+      onDone();
+    }).catch((err) => { setCode(''); if (err.data?.restart) onRestart(err.message); });
+  };
+
+  return (
+    <Shell title="Kodi në email">
+      <Steps at={1} />
+      <form onSubmit={submit} className="grid gap-5">
+        <p className="text-center text-sm text-white/70">
+          {to ? <>Të dërguam një kod 6-shifror te <strong className="font-medium text-white">{to}</strong>. Hape email-in në telefon dhe shkruaje këtu. Vlen 10 minuta.</> : 'Po dërgohet kodi…'}
+        </p>
+        <label htmlFor="em-code" className="sr-only">Kodi 6-shifror</label>
+        <input id="em-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" className={codeCls} />
+        {error ? <p role="alert" className={note}>{error}</p> : sentNote && <p role="status" className="text-center text-xs text-white/50">{sentNote} Nuk e gjen? Shiko te Spam ose Promotions.</p>}
+        <button type="submit" disabled={busy} className="btn btn-red w-full">{busy ? 'Po verifikohet…' : 'Hyr'}</button>
+        <button type="button" disabled={wait > 0} onClick={send} className="caps-xs text-white/60 hover:text-white disabled:opacity-50 disabled:hover:text-white/60">
+          {wait > 0 ? `Dërgo kodin përsëri (${wait})` : 'Dërgo kodin përsëri'}
+        </button>
+        <button type="button" onClick={() => api('/admin/login/cancel', { method: 'POST' }).finally(() => onRestart(''))} className="caps-xs text-white/40 hover:text-white">
+          Fillo nga e para
+        </button>
+      </form>
+    </Shell>
+  );
+}
+
 // ---------- The whole flow ----------
 
 export function SignIn({ setup = false, initialStage, notice: initialNotice, onDone }) {
@@ -351,6 +401,7 @@ export function SignIn({ setup = false, initialStage, notice: initialNotice, onD
   if (stage === 'password') return <NewPasswordStep onNext={setStage} onRestart={restart} />;
   if (stage === 'enroll') return <EnrollStep onRestart={restart} onEnrolled={(list, email) => { setCodes({ list, email }); setStage('codes'); }} />;
   if (stage === 'codes') return <CodesStep codes={codes.list} email={codes.email} onDone={() => onDone()} />;
+  if (stage === 'email') return <EmailCodeStep onRestart={restart} onDone={() => onDone()} />;
   if (stage === 'totp') return <TotpStep onRestart={restart} onDone={(left) => onDone(left)} />;
   if (stage === 'forgot') return <ForgotStep onBack={() => restart('')} />;
   return <PasswordStep setup={setup} notice={notice} onNext={setStage} onForgot={() => setStage('forgot')} />;
@@ -368,7 +419,7 @@ export function NoOwner({ problem }) {
       <ol className="mt-6 grid list-decimal gap-3 pl-5 text-sm text-white/80">
         <li>Te Render, hap shërbimin <strong className="font-medium text-white">mdon</strong> → <strong className="font-medium text-white">Environment</strong>.</li>
         <li>Shto <code className="bg-white/5 px-1.5 font-mono text-white">OWNER_EMAIL</code> (email-i yt) dhe <code className="bg-white/5 px-1.5 font-mono text-white">OWNER_PASSWORD</code> (një fjalëkalim i përkohshëm, të paktën 12 shkronja), pastaj <strong className="font-medium text-white">Save</strong>.</li>
-        <li>Pas rinisjes, rifresko këtë faqe dhe hyr. Do të të kërkohet një fjalëkalim i ri dhe lidhja e aplikacionit 2FA.</li>
+        <li>Pas rinisjes, rifresko këtë faqe dhe hyr. Do të të kërkohet një fjalëkalim i ri, pastaj kodi me email.</li>
         <li>Në fund fshi të dyja nga Environment.</li>
       </ol>
       <p className="mt-6 text-center text-xs text-white/50">Ose, në terminalin e serverit: <span className="font-mono text-white/80">npm run pronari</span></p>

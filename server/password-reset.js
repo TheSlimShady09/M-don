@@ -2,7 +2,7 @@
 // valid 30 minutes. The 2FA code is still asked at the next sign-in, so the email alone cannot open the panel.
 import crypto from 'node:crypto';
 import { db } from './db.js';
-import { emailSettings, resetPasswordEmail } from './emails.js';
+import { emailSettings, loginCodeEmail, resetPasswordEmail } from './emails.js';
 
 const KEY = process.env.BREVO_API_KEY || '';
 const VALID_MS = 30 * 60 * 1000;
@@ -67,5 +67,20 @@ export async function sendResetEmail(to, link) {
     subject: 'Fjalëkalim i ri për panelin · M’DON',
     htmlContent: resetPasswordEmail({ ...settings, link }),
     textContent: `Lidhja për fjalëkalimin e ri të panelit të M’DON (vlen 30 minuta, vetëm një herë):\n${link}\n\nNuk e kërkove ti? Mos bëj asgjë.`,
+  });
+}
+
+/** The 6-digit sign-in code for the owner panel */
+export async function sendLoginCode(to, code) {
+  const settings = emailSettings();
+  await brevo('POST', '/smtp/email', {
+    sender: await fromAddress(),
+    to: [{ email: to }],
+    subject: `${code} është kodi yt për panelin · M’DON`,
+    htmlContent: loginCodeEmail({ ...settings, code }),
+    textContent: `Kodi për të hyrë në panelin e M’DON: ${code}
+Vlen 10 minuta.
+
+Nuk po hyn ti? Ndrysho fjalëkalimin.`,
   });
 }

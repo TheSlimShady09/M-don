@@ -9,7 +9,7 @@ function TempPassword({ email, password, onClose }) {
       <p className="mt-3 select-all bg-sunken px-4 py-3 font-mono text-lg tracking-[.06em]">{password}</p>
       <ul className="mt-4 grid list-disc gap-1.5 pl-5 text-sm text-muted">
         <li>Jepja personalisht ose me telefon, jo me email ose mesazh të shkruar.</li>
-        <li>Në hyrjen e parë te <strong className="font-medium text-fg">/admin</strong> do të zgjedhë fjalëkalimin e vet dhe do të lidhë aplikacionin e verifikimit në telefonin e tij.</li>
+        <li>Në hyrjen e parë te <strong className="font-medium text-fg">/admin</strong> do të zgjedhë fjalëkalimin e vet. Pastaj, në çdo hyrje, i vjen një kod me email.</li>
         <li>Ky fjalëkalim nuk shfaqet më pasi ta mbyllësh këtë kuti.</li>
       </ul>
       <div className="mt-5 flex gap-2">
@@ -65,8 +65,8 @@ export default function Users() {
                 <p className="truncate text-[17px] font-medium">{u.email}</p>
                 <p className="mt-1 text-sm text-muted">{u.role === 'pronar' ? 'Pronari' : 'Administrator'}{u.id === me.id ? ' · ti' : ''}</p>
               </div>
-              <span className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium ${u.twoFactor ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
-                {u.twoFactor ? '2FA aktiv' : 'Pret hyrjen e parë'}
+              <span className={`whitespace-nowrap px-2.5 py-1 text-[11px] font-medium ${u.twoFactor || u.lastLoginAt ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'}`}>
+                {u.twoFactor || u.lastLoginAt ? 'Aktiv' : 'Pret hyrjen e parë'}
               </span>
             </div>
             <dl className="mt-5 grid grid-cols-[130px_1fr] gap-y-2 text-sm">

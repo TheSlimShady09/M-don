@@ -213,10 +213,6 @@ export function ConfirmDialog({ title, text, confirmLabel = 'Konfirmo', danger =
             <label htmlFor="cf-pw" className={labelCls}>Fjalëkalimi yt</label>
             <PasswordInput id="cf-pw" autoComplete="current-password" autoFocus required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className={field} />
           </div>
-          <div>
-            <label htmlFor="cf-code" className={labelCls}>Kodi nga aplikacioni (ose kod rezervë)</label>
-            <input id="cf-code" inputMode="numeric" autoComplete="one-time-code" required maxLength={9} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} className={codeInput} />
-          </div>
           <ErrorNote>{error}</ErrorNote>
         </div>
         <div className="mt-6 flex justify-end gap-2">
