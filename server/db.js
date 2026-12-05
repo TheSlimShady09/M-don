@@ -362,6 +362,12 @@ if (db.prepare('PRAGMA user_version').get().user_version < 11) {
   }
 }
 
+// ---------- The $1 test is done: the piece is removed (schema version 12) ----------
+// Old orders keep their own copy of the name and price, so nothing else changes.
+if (db.prepare('PRAGMA user_version').get().user_version < 12) {
+  db.exec("DELETE FROM products WHERE id = 'test-1-dollar'; PRAGMA user_version = 12;");
+}
+
 export function tx(fn) {
   db.exec('BEGIN');
   try {

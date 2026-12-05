@@ -24,7 +24,7 @@ export const shippingFor = (subtotal, onlyTest = false) => (onlyTest || subtotal
 // and ships free, so the charge is exactly $1. Hide it from the dashboard when the test is done.
 export const TEST_PRODUCT_ID = 'test-1-dollar';
 // true: the $1 test product shows in the catalog (Google still never sees it). Set false to hide it again.
-export const SHOW_TEST_PRODUCT = true;
+export const SHOW_TEST_PRODUCT = false;
 export const isListed = (p) => SHOW_TEST_PRODUCT || p.id !== TEST_PRODUCT_ID;
 
 export const CATEGORIES = {

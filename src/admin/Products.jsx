@@ -4,7 +4,7 @@ import { Media } from '../components/ui.jsx';
 import { Card, Empty, ErrorNote, PageHeader, Switch, btnDanger, btnGhost, btnPrimary, field, labelCls, money, useAdminApi } from './ui.jsx';
 
 const BLANK = {
-  name_sq: '', name_en: '', categories: [], seasons: [], region: 'malesia', material_sq: '', material_en: '',
+  name_sq: '', name_en: '', categories: [], seasons: [], region: '', material_sq: '', material_en: '',
   label: null, price: '', badge: null, featured: false, active: true, image: null,
 };
 
@@ -61,7 +61,7 @@ function ProductForm({ product, onClose, onSaved, onDeleted }) {
     setBusy(true);
     setError('');
     try {
-      const body = { ...f, price: Number(String(f.price).replace(/[.\s]/g, '')) };
+      const body = { ...f, price: Number(String(f.price).replace(/[\s$]/g, '').replace(',', '.')) };   // "80", "$80" or "80.00"
       let saved = isNew
         ? await call('/products', { method: 'POST', body })
         : await call(`/products/${product.id}`, { method: 'PUT', body });
@@ -146,8 +146,9 @@ function ProductForm({ product, onClose, onSaved, onDeleted }) {
             </div>
           </fieldset>
 
-          <fieldset>
-            <legend className={labelCls}>Stinët (koleksionet) *</legend>
+          {/* Seasons are no longer used in the shop (one collection): kept in the data, not asked here */}
+          <fieldset hidden>
+            <legend className={labelCls}>Stinët (koleksionet)</legend>
             <div className="flex flex-wrap gap-2">
               {Object.entries(SEASONS).map(([k, v]) => (
                 <label key={k} className="flex cursor-pointer items-center gap-2 border border-line px-3.5 py-2 text-sm has-[:checked]:border-strong has-[:checked]:bg-strong has-[:checked]:text-on-strong">

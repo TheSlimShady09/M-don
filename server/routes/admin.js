@@ -537,7 +537,7 @@ export default function adminRoutes({ isDev, noLogin = false, ownerSetupProblem 
       name_en: str(b.name_en, 120),
       categories: Array.isArray(b.categories) ? [...new Set(b.categories.filter((c) => c in CATEGORIES))] : [],
       seasons: Array.isArray(b.seasons) ? Object.keys(SEASONS).filter((k) => b.seasons.includes(k)) : [],
-      region: b.region in REGIONS ? b.region : null,
+      region: b.region in REGIONS ? b.region : '',
       material_sq: str(b.material_sq, 60),
       material_en: str(b.material_en, 60),
       label: b.label in LABELS ? b.label : null,
@@ -548,8 +548,6 @@ export default function adminRoutes({ isDev, noLogin = false, ownerSetupProblem 
     };
     if (!p.name_sq) return { error: 'Shkruaj emrin e produktit në shqip.' };
     if (!p.categories.length) return { error: 'Zgjidh të paktën një kategori.' };
-    if (!p.seasons.length) return { error: 'Zgjidh të paktën një stinë.' };
-    if (!p.region) return { error: 'Zgjidh trevën.' };
     if (!Number.isInteger(p.price) || p.price < 1 || p.price > 100_000) return { error: 'Çmimi duhet të jetë numër i plotë në dollarë kanadezë (p.sh. 395).' };
     return { product: { ...p, categories: JSON.stringify(p.categories), seasons: JSON.stringify(p.seasons) } };
   }
