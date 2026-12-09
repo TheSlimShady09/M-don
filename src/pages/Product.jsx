@@ -8,6 +8,7 @@ import { Media, Wrap } from '../components/ui.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import CardMarks from '../components/CardMarks.jsx';
 import NotFound from './NotFound.jsx';
+import { meaningFor } from '../../shared/meanings.js';
 
 // One piece: front and back photos, size, add to bag or buy now, what it says, fit, shipping and returns.
 export default function Product() {
@@ -33,6 +34,7 @@ export default function Product() {
   const name = pname(p);
   const kind = p.label ? pick(LABELS[p.label]) : pick(CATEGORIES[p.categories[0]]);
   const desc = (lang === 'en' && p.desc_en) || p.desc_sq;
+  const meaning = meaningFor(p.id);
   // Designs in more than one colour: the first is shown until the customer picks another, and the photos follow
   const shade = p.colors?.find((c) => c.key === color) || p.colors?.[0] || null;
   const front = shade?.image || p.image;
@@ -173,7 +175,12 @@ export default function Product() {
               </div>
 
               <div className="mt-2 divide-y divide-rule border-b border-rule">
-                <Details title={t('Detajet')} open>
+                {meaning && (
+                  <Details title={t('Çfarë do të thotë?')} open>
+                    <p>{lang === 'en' ? meaning.en : meaning.sq}</p>
+                  </Details>
+                )}
+                <Details title={t('Detajet')} open={!meaning}>
                   <ul className="space-y-1.5">
                     <li>{t('Prerje oversized, me supe të rëna.')}</li>
                     <li>{pmaterial(p)}.</li>

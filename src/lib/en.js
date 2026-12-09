@@ -393,6 +393,7 @@ const EN = {
   'Zgjidh masën para se ta shtosh në shportë.': 'Choose a size before adding it to your bag.',
   'Pagesë e sigurt me kartë': 'Secure card payment',
   'Detajet': 'Details',
+  'Çfarë do të thotë?': 'What does it mean?',
   'Prerje oversized, me supe të rëna.': 'Oversized fit with dropped shoulders.',
   'Print para dhe mbrapa, si në foto.': 'Printed front and back, as shown.',
   'Print si në foto.': 'Printed as shown.',

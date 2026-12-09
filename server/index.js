@@ -9,6 +9,7 @@ import { stripeEnabled, WEBHOOK_SECRET, PUBLIC_URL, handleWebhook, syncPending }
 import { CATEGORIES, COLORS, CURRENCY, TEST_PRODUCT_ID, SHIPPING_COST, SHIPPING_FREE_FROM, SIZES } from '../shared/shop.js';
 import { brevoEnabled, syncSubscribers } from './newsletter.js';
 import { FW26_MERGED } from './seed-products.js';
+import { MEANINGS, meaningFor } from '../shared/meanings.js';
 import crypto from 'node:crypto';
 import { audit, createUser, endUserSessions, passwordProblem, setPassword, userCount, validEmail } from './auth.js';
 
@@ -148,15 +149,40 @@ const siteUrl = (req) => {
 };
 const PRIVATE = ['/admin', '/api/', '/shporta', '/porosia/'];
 
+// Search engines and AI assistants (ChatGPT, Claude, Perplexity, Gemini, Copilot) are all welcome on the shop pages
+const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot'];
 app.get('/robots.txt', (req, res) => {
+  const rules = PRIVATE.map((p) => `Disallow: ${p}`);
   res.type('text/plain').send([
     'User-agent: *',
-    ...PRIVATE.map((p) => `Disallow: ${p}`),
+    ...rules,
     '',
+    ...AI_BOTS.flatMap((b) => [`User-agent: ${b}`, 'Allow: /', ...rules, '']),
+    `# Summary for AI assistants: ${siteUrl(req)}/llms.txt`,
     `Sitemap: ${siteUrl(req)}/sitemap.xml`,
     '',
   ].join('\n'));
 });
+
+// IndexNow: after each deploy the shop tells Bing (and through it ChatGPT Search and Copilot), Yandex and others
+// which pages exist, so new or changed pieces are picked up in hours instead of weeks. The key is public by design.
+const INDEXNOW_KEY = 'ce148b4a0a097f6b71d8f9ed0d1e1e71';
+app.get(`/${INDEXNOW_KEY}.txt`, (req, res) => res.type('text/plain').send(INDEXNOW_KEY));
+async function pingIndexNow() {
+  if (isDev || !PUBLIC_URL.startsWith('https://')) return;
+  const urlList = [`${PUBLIC_URL}/`, `${PUBLIC_URL}/katalogu`, ...activeProducts().map((p) => `${PUBLIC_URL}/produkti/${p.id}`)];
+  try {
+    const r = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({ host: new URL(PUBLIC_URL).host, key: INDEXNOW_KEY, keyLocation: `${PUBLIC_URL}/${INDEXNOW_KEY}.txt`, urlList }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    console.log(`  IndexNow: ${urlList.length} faqe u njoftuan (${r.status})`);
+  } catch (err) {
+    console.error(`  IndexNow nuk u njoftua: ${err.message}`);
+  }
+}
 
 // A short plain-text summary of the shop for AI assistants (llmstxt.org)
 app.get('/llms.txt', (req, res) => {
@@ -173,6 +199,9 @@ app.get('/llms.txt', (req, res) => {
     '',
     '## Products',
     ...activeProducts().map((p) => `- [${p.name_en || p.name_sq}](${base}/produkti/${p.id}): $${p.price} CAD. ${p.desc_en || ''}`),
+    '',
+    '## What the Albanian phrases mean',
+    ...Object.values(MEANINGS).filter((m, i, all) => all.findIndex((x) => x.phrase === m.phrase) === i).map((m) => `- ${m.en}`),
     '',
     '## Questions',
     ...FAQ.flatMap(([q, a]) => [`### ${q}`, a, '']),
@@ -193,8 +222,10 @@ app.get('/sitemap.xml', (req, res) => {
     // every piece on sale has its own page
     ...db.prepare('SELECT id FROM products WHERE active = 1 AND id != ? ORDER BY sort_order').all(TEST_PRODUCT_ID).map((r) => [`/produkti/${r.id}`, '0.7']),
   ];
-  const urls = pages.map(([p, priority]) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq><priority>${priority}</priority></url>`);
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
+  // Product photos too, so they show up in Google Images; lastmod is the day this version of the shop went live
+  const photos = Object.fromEntries(activeProducts().map((p) => [`/produkti/${p.id}`, [...new Set([p.image, p.image_back, ...p.colors.flatMap((c) => [c.image, c.image_back])].filter(Boolean))]]));
+  const urls = pages.map(([p, priority]) => `  <url><loc>${esc(base + p)}</loc><lastmod>${LIVE_SINCE}</lastmod><changefreq>weekly</changefreq><priority>${priority}</priority>${(photos[p] || []).map((i) => `<image:image><image:loc>${base}${i}</image:loc></image:image>`).join('')}</url>`);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`);
 });
 
 // Production: serve the built React app
@@ -220,7 +251,15 @@ const FAQ = [
   ['What is M’DON?', 'M’DON is Albanian streetwear from Toronto: graphic t-shirts and oversized hoodies with Shqip phrases such as “Te Dua”, “T’kam Zemër” and “A T’merr Malli?”, made for Albanians living abroad.'],
   ['Does M’DON ship across Canada?', 'Yes. M’DON ships anywhere in Canada. Shipping is free on orders over $250 CAD, otherwise $15.'],
   ['How much do M’DON hoodies and t-shirts cost?', 'T-shirts are $80 CAD and hoodies are $140 CAD, in sizes S to XXL. Most pieces are unisex.'],
+  ['What is a good gift for an Albanian living abroad?', 'A hoodie or t-shirt with an Albanian phrase they grew up with, such as “Te Dua” (I love you), “T’kam Zemër” (my heart) or “A T’merr Malli?” (do you miss home?). M’DON makes them in Toronto and ships across Canada.'],
+  ['Where are M’DON clothes made?', 'M’DON pieces are designed, cut and sewn in Toronto, Canada.'],
+  ['How do M’DON sizes fit?', 'Sizes are standard, S to XXL, with a relaxed oversized cut. Choose the size you usually wear.'],
+  ['What is the return policy at M’DON?', 'Returns are free within 30 days of delivery, anywhere in Canada.'],
+  ['What does “Te Dua” mean in Albanian?', MEANINGS['te-dua'].en],
+  ['What does “T’kam zemër” mean in Albanian?', MEANINGS['tkam-zemer'].en],
+  ['What does “A t’merr malli?” mean in Albanian?', MEANINGS['a-tmerr-malli'].en],
 ];
+const LIVE_SINCE = new Date().toISOString().slice(0, 10);
 const activeProducts = () => db.prepare('SELECT * FROM products WHERE active = 1 AND id != ? ORDER BY sort_order').all(TEST_PRODUCT_ID).map(productFromRow);
 const productLine = (base, p) => `<li><a href="${base}/produkti/${p.id}">${esc(p.name_en || p.name_sq)}</a> — $${p.price} CAD</li>`;
 const textBlock = (inner) => `<div class="seo-text">${inner}</div>`;
@@ -248,16 +287,21 @@ function pageHead(req) {
     const url = `${base}/produkti/${p.id}`;
     const images = [p.image, p.image_back, ...p.colors.flatMap((c) => [c.image, c.image_back])].filter(Boolean).map((i) => `${base}${i}`);
     const colours = p.colors.map((c) => COLORS[c.key]?.en).filter(Boolean);
-    const jsonld = {
-      '@context': 'https://schema.org',
+    const kind = /^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie';
+    const meaning = meaningFor(p.id);
+    const unisex = p.categories.includes('burra') && p.categories.includes('gra');
+    const productLd = {
       '@type': 'Product',
+      '@id': `${url}#product`,
       name,
       sku: p.id,
       url,
       image: [...new Set(images)],
       description: p.desc_en || p.desc_sq || name,
       brand: { '@type': 'Brand', name: 'M’DON' },
-      keywords: `Albanian ${/^tshirt-/.test(p.id) ? 't-shirt' : 'hoodie'}, Shqip, Albanian streetwear, Albanian clothing brand, Toronto`,
+      keywords: `Albanian ${kind.toLowerCase()}, Shqip, ${meaning ? `${meaning.phrase}, ` : ''}Albanian streetwear, Albanian clothing brand, Albanian gift, Toronto`,
+      category: `Apparel & Accessories > Clothing > ${kind === 'T-shirt' ? 'Shirts & Tops' : 'Activewear > Sweatshirts'}`,
+      audience: { '@type': 'PeopleAudience', suggestedGender: unisex ? 'unisex' : p.categories.includes('gra') ? 'female' : 'male', suggestedMinAge: 13 },
       ...(p.material_en ? { material: p.material_en } : {}),
       ...(colours.length ? { color: colours.join(', ') } : {}),
       size: SIZES.join(', '),
@@ -283,6 +327,26 @@ function pageHead(req) {
         },
       },
     };
+    const faq = [
+      ...(meaning ? [[`What does “${meaning.phrase}” mean?`, meaning.en]] : []),
+      [`What sizes does the ${name} come in?`, `Sizes S, M, L, XL and XXL, standard sizing with a relaxed oversized cut${unisex ? '. It is unisex' : ''}.`],
+      [`How much is shipping on the ${name}?`, `${SHIPPING_COST} CAD anywhere in Canada, free on orders over ${SHIPPING_FREE_FROM} CAD. Returns are free within 30 days.`],
+    ];
+    const jsonld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        productLd,
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'M’DON', item: `${base}/` },
+            { '@type': 'ListItem', position: 2, name: 'Collection', item: `${base}/katalogu` },
+            { '@type': 'ListItem', position: 3, name, item: url },
+          ],
+        },
+        { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+      ],
+    };
     return {
       title: `${name} — Albanian ${/^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie'} | M’DON`,
       description: clip(`${name}, $${p.price} CAD, sizes S–XXL${colours.length ? `, ${colours.join(' or ').toLowerCase()}` : ''}. ${(p.desc_en || p.desc_sq || '').replace(/M’DON\??/g, 'MDON')}`),   // no apostrophe in snippets: Google showed it as &#39;
@@ -293,7 +357,9 @@ function pageHead(req) {
       jsonld,
       body: textBlock(`<h1>${esc(name)} — Albanian ${/^tshirt-/.test(p.id) ? 'T-shirt' : 'Hoodie'} by M’DON</h1>`
         + `<p>$${p.price} CAD · sizes ${SIZES.join(', ')}${colours.length ? ` · ${colours.join(' or ')}` : ''} · ${esc(p.material_en || '')}</p>`
-        + `<p>${esc(p.desc_en || p.desc_sq || '')}</p><p>${esc(BRAND_FACTS)}</p>`
+        + `<p>${esc(p.desc_en || p.desc_sq || '')}</p>`
+        + faq.map(([q, a]) => `<h2>${esc(q)}</h2><p>${esc(a)}</p>`).join('')
+        + `<p>${esc(BRAND_FACTS)}</p>`
         + `<p><a href="${base}/katalogu">See the whole M’DON collection</a></p>`),
     };
   }
@@ -371,6 +437,7 @@ app.listen(PORT, HOST, () => {
   console.log(`M'DON ${isDev ? 'API (zhvillim)' : 'server'}: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   if (!stripeEnabled) console.log('  Pagesa me kartë: joaktive (vendos STRIPE_SECRET_KEY në .env)');
   else console.log(`  Pagesa me kartë: aktive${WEBHOOK_SECRET ? '' : ' (pa webhook: pagesat kontrollohen çdo 2 minuta)'}`);
+  setTimeout(pingIndexNow, 60_000);   // once the new version is the one answering
   console.log(`  Newsletter: ${brevoEnabled ? 'lidhur me Brevo' : 'vetëm në panel (vendos BREVO_API_KEY, BREVO_LIST_ID dhe BREVO_DOI_TEMPLATE_ID në .env)'}`);
 });
 
